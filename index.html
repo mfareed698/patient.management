@@ -1,0 +1,2531 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ward & Patient Management System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        body.app-mode header.top-navbar {
+            padding-top: 0.5rem;
+            padding-bottom: 0.5rem;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.92); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.18s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col selection:bg-teal-600 selection:text-white">
+
+    <!-- ==================== LOGIN GATE SCREEN ==================== -->
+    <div id="login-gate" class="fixed inset-0 z-[100] flex items-center justify-center bg-gradient-to-br from-teal-950 via-teal-900 to-emerald-950 p-4">
+        <div class="animate-pop w-full max-w-md rounded-3xl bg-white text-slate-800 shadow-2xl border border-teal-200/30 overflow-hidden">
+            <div class="bg-gradient-to-r from-teal-900 to-emerald-800 text-white px-6 py-6 text-center">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center border border-white/25 shadow-inner mb-3">
+                    <i class="fa-solid fa-hospital-user text-2xl text-emerald-300"></i>
+                </div>
+                <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Ward & Patient Management System</h1>
+                <p class="text-xs text-teal-200 mt-1">Master & Staff Portal Login</p>
+                <p class="text-[11px] font-semibold text-emerald-200/95 mt-1.5 bg-black/20 inline-block px-3 py-0.5 rounded-full border border-white/15">
+                    software created by Fareed Barkati(Manager)
+                </p>
+            </div>
+
+            <form onsubmit="event.preventDefault(); handleAppLogin();" class="p-6 space-y-4">
+                <div>
+                    <label for="login-userid" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                        <i class="fa-solid fa-user-shield text-teal-700 mr-1"></i> User / Master Login ID
+                    </label>
+                    <input type="text" id="login-userid" required autocomplete="off" placeholder="Enter Login ID..."
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none text-sm font-bold text-slate-800">
+                </div>
+
+                <div>
+                    <label for="login-password" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                        <i class="fa-solid fa-key text-teal-700 mr-1"></i> Password
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="login-password" required autocomplete="off" placeholder="Enter Password..."
+                            class="w-full px-4 py-3 pr-11 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none text-sm font-bold tracking-widest text-slate-800">
+                        <button type="button" onclick="toggleLoginPasswordVisibility()" title="Show / Hide Password"
+                            class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-sm">
+                            <i id="login-eye-icon" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="login-error-box" class="hidden rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs font-bold text-red-700 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-exclamation text-red-600"></i>
+                    <span id="login-error-text">Galat Login ID ya Password! Kripya sahi details dalein.</span>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>Login to System</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Protected App Wrapper (Hidden until Login) -->
+    <div id="app-protected-wrapper" class="hidden min-h-screen flex flex-col">
+
+    <!-- Top Application Header -->
+    <header class="top-navbar bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-800 text-white shadow-lg sticky top-0 z-30 transition-all">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand / Hospital Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center border border-white/20 shadow-inner">
+                    <i class="fa-solid fa-hospital-user text-xl text-emerald-300"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">Ward & Patient Management System</h1>
+                    <p class="text-xs text-teal-200 hidden sm:block">Auto-ID • Live Bed Tracker • software created by Fareed Barkati(Manager)</p>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex items-center bg-teal-950/50 p-1 rounded-xl border border-teal-700/60 order-3 sm:order-2 w-full sm:w-auto justify-around sm:justify-start">
+                <button id="tab-dashboard" onclick="switchTab('dashboard')" class="nav-btn flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-white text-teal-900 shadow">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button id="tab-form" onclick="switchTab('form')" class="nav-btn flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-teal-100 hover:bg-white/10">
+                    <i class="fa-solid fa-file-medical"></i>
+                    <span>Admission Form</span>
+                </button>
+                <button id="tab-database" onclick="switchTab('database')" class="nav-btn flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-teal-100 hover:bg-white/10">
+                    <i class="fa-solid fa-database"></i>
+                    <span>Patient Database</span>
+                </button>
+                <button id="tab-users" onclick="switchTab('users')" class="nav-btn hidden flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-amber-200 hover:bg-white/10">
+                    <i class="fa-solid fa-users-gear"></i>
+                    <span>User Management</span>
+                </button>
+            </nav>
+
+            <!-- Action Controls -->
+            <div class="flex items-center gap-2 order-2 sm:order-3">
+                <div id="logged-user-badge" class="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-950/60 border border-teal-600/50 text-xs font-bold text-emerald-200">
+                    <i class="fa-solid fa-user-check"></i>
+                    <span id="logged-user-label">Master</span>
+                </div>
+                <button onclick="openNewAdmissionForm()" title="New Admission (+1 Auto ID)" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-plus"></i>
+                    <span class="hidden md:inline">New Admission</span>
+                </button>
+                <button onclick="exportToCSV()" title="Download Excel (CSV) Backup" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 transition text-xs sm:text-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-excel text-emerald-300"></i>
+                    <span class="hidden lg:inline">Export CSV</span>
+                </button>
+                <button id="btn-app-mode" onclick="toggleAppMode()" title="Toggle Full-Screen App Mode" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 transition text-xs sm:text-sm flex items-center gap-1.5">
+                    <i id="icon-app-mode" class="fa-solid fa-expand"></i>
+                    <span class="hidden lg:inline">App Mode</span>
+                </button>
+                <button id="btn-change-pw" onclick="openChangePasswordModal()" title="Modify My Password" class="p-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/30 transition text-xs sm:text-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-key"></i>
+                    <span class="hidden lg:inline">Change Password</span>
+                </button>
+                <button onclick="logoutApp()" title="Lock / Logout System" class="p-2.5 rounded-xl bg-red-600/85 hover:bg-red-600 text-white border border-red-400/40 transition text-xs sm:text-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-lock"></i>
+                    <span class="hidden lg:inline">Logout</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ==================== 1. DASHBOARD VIEW ==================== -->
+        <section id="view-dashboard" class="space-y-6">
+            <!-- KPI Summary Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Records</p>
+                        <p id="kpi-total" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-teal-600">Currently Admitted</p>
+                        <p id="kpi-admitted" class="text-2xl sm:text-3xl font-extrabold text-teal-700 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-bed-pulse"></i>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-amber-600">Discharged</p>
+                        <p id="kpi-discharged" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-person-walking-arrow-right"></i>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Available Beds</p>
+                        <p id="kpi-available" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Quick Search + Load / Transfer / Discharge -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                    <div class="flex-1">
+                        <label for="dash-search-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                            <i class="fa-solid fa-magnifying-glass text-teal-600 mr-1"></i> Quick Patient Search (ID ya Name likhein — Dashboard H8)
+                        </label>
+                        <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                            <input type="text" id="dash-search-input" oninput="handleDashboardSearch()" placeholder="Jaise: 202701 ya FAREED..."
+                                class="w-full sm:flex-1 px-4 py-3 rounded-xl border border-slate-300 bg-amber-50/40 focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none text-sm font-medium transition">
+                            
+                            <button onclick="triggerLoadFromDashboard()" title="Load Patient Details into Form" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                <i class="fa-solid fa-folder-open"></i>
+                                <span>Load Details</span>
+                            </button>
+
+                            <button onclick="triggerTransferFromDashboard()" title="Quick Ward / Bed Transfer" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                <i class="fa-solid fa-right-left"></i>
+                                <span>Transfer</span>
+                            </button>
+
+                            <button onclick="triggerDischargeFromDashboard()" title="Quick Discharge Patient" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                <i class="fa-solid fa-person-walking-arrow-right"></i>
+                                <span>Discharge</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Matched Result Box (Matches Dashboard!H11) -->
+                    <div class="lg:w-80 bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+                        <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Matched Result (H11)</span>
+                        <div id="dash-h11-box" class="mt-1 text-sm font-bold text-slate-700 truncate">
+                            No active search
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Ward & Bed Occupancy Grid -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-800">Live Ward & Bed Status Map</h2>
+                        <p class="text-xs text-slate-500">Click an available green card to start a new admission • Click an occupied red card to view or load patient details</p>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs font-semibold">
+                        <span class="flex items-center gap-1.5 text-emerald-700">
+                            <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Available
+                        </span>
+                        <span class="flex items-center gap-1.5 text-red-700">
+                            <span class="w-3 h-3 rounded-full bg-red-600 inline-block"></span> Occupied
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Ward Filter Pills -->
+                <div id="ward-filter-pills" class="flex flex-wrap gap-2 mb-4"></div>
+
+                <!-- Bed Cards Grid -->
+                <div id="bed-grid-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. ADMISSION FORM VIEW ==================== -->
+        <section id="view-form" class="hidden max-w-4xl mx-auto">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <!-- Form Header -->
+                <div class="bg-slate-800 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-300">
+                            <i class="fa-solid fa-notes-medical"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold">Patient Admission / Transfer / Discharge Form</h2>
+                            <p class="text-xs text-slate-300">Auto-Increment ID • Real-time Bed Clash Check</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="clearAdmissionForm()" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>Reset / Next ID</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Form Body -->
+                <form id="admission-form" onsubmit="event.preventDefault(); saveOrUpdatePatient();" class="p-6 space-y-5">
+                    <!-- Row 1: Patient ID (B3) & Patient Name (B4) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="f-pid" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                                Patient ID (B3) <span class="text-teal-600">*Auto</span>
+                            </label>
+                            <div class="flex gap-1.5">
+                                <input type="text" id="f-pid" readonly
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-100 font-extrabold text-teal-800 text-sm outline-none">
+                                <button type="button" onclick="lookupByFormID()" title="Search this ID" class="px-3 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition">
+                                    <i class="fa-solid fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="f-name" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                                Patient Name (B4) <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="f-name" required placeholder="Enter patient's full name..."
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none text-sm font-semibold uppercase">
+                        </div>
+                    </div>
+
+                    <!-- Row 2: Age (B5), Gender (B6), Contact (B7) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label for="f-age" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Age (B5)</label>
+                            <input type="text" id="f-age" placeholder="e.g. 34 Yrs"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label for="f-gender" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Gender (B6)</label>
+                            <select id="f-gender" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm bg-white">
+                                <option value="">-- Select Gender --</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="f-phone" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Contact No. (B7)</label>
+                            <input type="tel" id="f-phone" placeholder="Mobile Number"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm">
+                        </div>
+                    </div>
+
+                    <!-- Row 3: Address / Diagnosis (B8) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="f-address" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Address / City</label>
+                            <input type="text" id="f-address" placeholder="Address / Village / City"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label for="f-diagnosis" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Diagnosis / Doctor In-Charge (B8)</label>
+                            <input type="text" id="f-diagnosis" placeholder="Disease / Consultant Doctor"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm">
+                        </div>
+                    </div>
+
+                    <!-- Ward & Bed Allocation Box (B9, B10, B11 + Real-time Availability Banner) -->
+                    <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                                <i class="fa-solid fa-bed text-teal-600 mr-1"></i> Ward & Bed / Room Allocation (B9 – B11)
+                            </span>
+                            <span class="text-[11px] text-slate-500">Availability is checked automatically upon selection</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label for="f-ward" class="block text-xs font-bold text-slate-600 mb-1">Ward (B9) <span class="text-red-500">*</span></label>
+                                <select id="f-ward" required onchange="onFormWardChange(true)"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm bg-white font-medium">
+                                    <option value="">-- Select Ward --</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="f-loctype" class="block text-xs font-bold text-slate-600 mb-1">Location Type (B10) <span class="text-red-500">*</span></label>
+                                <select id="f-loctype" required onchange="onFormLocTypeChange(true)"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm bg-white font-medium">
+                                    <option value="">-- Select Type --</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="f-bedno" class="block text-xs font-bold text-slate-600 mb-1">Bed / Room No. (B11) <span class="text-red-500">*</span></label>
+                                <select id="f-bedno" required onchange="onBedSelectionChange(true)"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm bg-white font-bold">
+                                    <option value="">-- Select No. --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Real-time Bed Availability Status Indicator (Matches B15) -->
+                        <div id="bed-status-banner" class="rounded-xl px-4 py-3 text-sm font-bold flex items-center justify-between bg-slate-200/70 text-slate-600 transition-all">
+                            <span id="bed-status-text"><i class="fa-solid fa-circle-info mr-1.5"></i> Select Ward, Type, and Bed No.</span>
+                            <span id="bed-status-badge" class="text-xs uppercase px-2.5 py-1 rounded-lg bg-slate-300 text-slate-700">PENDING</span>
+                        </div>
+                    </div>
+
+                    <!-- Row 4: Admission Date (B12) -->
+                    <div class="grid grid-cols-1 gap-4">
+                        <div>
+                            <label for="f-admit-date" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Admission Date & Time (B12)</label>
+                            <input type="datetime-local" id="f-admit-date"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm">
+                        </div>
+                    </div>
+
+                    <!-- Row 5: Remarks (B14) -->
+                    <div>
+                        <label for="f-remarks" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Remarks / Notes (B14)</label>
+                        <textarea id="f-remarks" rows="2" placeholder="Additional medical notes, transfer reason, or discharge summary..."
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm"></textarea>
+                    </div>
+
+                    <!-- Patient Movement History Log (Visible to All Users) -->
+                    <div id="form-movement-history-box" class="bg-teal-50/70 rounded-2xl p-4 border border-teal-200/80 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-teal-900">
+                                <i class="fa-solid fa-clock-rotate-left text-teal-700 mr-1.5"></i> Patient Movement History (Admit / Transfer / Discharge Log)
+                            </span>
+                            <span class="text-[11px] font-semibold text-teal-700">Auto-tracked with Staff Name</span>
+                        </div>
+                        <div id="form-movement-history-list" class="space-y-1.5 text-xs text-slate-700 max-h-40 overflow-y-auto pr-1">
+                            <p class="text-slate-400 italic">New admission — movement history will appear after saving.</p>
+                        </div>
+                    </div>
+
+                    <!-- Submit / Action Buttons -->
+                    <div class="pt-2 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100">
+                        <button type="button" onclick="clearAdmissionForm()" class="px-5 py-3 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-sm transition">
+                            Clear Form
+                        </button>
+                        <button type="submit" class="px-6 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow-md transition flex items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Save / Update Patient</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- ==================== 3. PATIENT DATABASE VIEW ==================== -->
+        <section id="view-database" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-800">Patient Database</h2>
+                        <p class="text-xs text-slate-500">Click any Patient ID to preview details and load into the Admission Form</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Search in Database -->
+                        <div class="relative">
+                            <i class="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="db-search-input" oninput="renderDatabaseTable()" placeholder="Filter ID, Name, Ward..."
+                                class="pl-9 pr-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-teal-500 outline-none">
+                        </div>
+
+                        <!-- Status Filter -->
+                        <select id="db-status-filter" onchange="renderDatabaseTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white font-medium outline-none">
+                            <option value="ALL">All Status</option>
+                            <option value="Admitted">Admitted Only</option>
+                            <option value="Discharged">Discharged Only</option>
+                        </select>
+
+                        <!-- Reset Sample Data -->
+                        <button onclick="confirmResetDatabase()" title="Reset Sample Records" class="px-3 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold transition">
+                            <i class="fa-solid fa-trash-can-arrow-up mr-1"></i> Reset Sample
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Responsive Table Wrapper -->
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-800 text-white text-xs uppercase tracking-wider">
+                                <th class="py-3 px-4">Patient ID</th>
+                                <th class="py-3 px-4">Patient Name</th>
+                                <th class="py-3 px-4">Age/Sex</th>
+                                <th class="py-3 px-4">Ward / Type / Bed</th>
+                                <th class="py-3 px-4">Diagnosis</th>
+                                <th class="py-3 px-4">Status</th>
+                                <th class="py-3 px-4">Movement History (By Staff)</th>
+                                <th class="py-3 px-4 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="db-table-body" class="divide-y divide-slate-200 text-sm bg-white">
+                            <!-- Populated dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ==================== 4. USER MANAGEMENT VIEW (MASTER ONLY) ==================== -->
+        <section id="view-users" class="hidden space-y-6">
+            <!-- Create New Staff User Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="bg-slate-800 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300">
+                            <i class="fa-solid fa-user-plus"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold">User Management (Master Admin Only)</h2>
+                            <p class="text-xs text-slate-300">Create Staff Login IDs • Toggle Active / Inactive • Delete Users</p>
+                        </div>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-extrabold">
+                        <i class="fa-solid fa-crown mr-1"></i> Master: Fareed1
+                    </span>
+                </div>
+
+                <form id="create-user-form" onsubmit="event.preventDefault(); createNewStaffUser();" class="p-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+                        <div>
+                            <label for="u-fullname" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                                Full Name <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="u-fullname" required placeholder="e.g. Rahul Kumar"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm font-semibold">
+                        </div>
+
+                        <div>
+                            <label for="u-role" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                                Role / Designation
+                            </label>
+                            <select id="u-role" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm bg-white font-medium">
+                                <option value="Reception / Staff">Reception / Staff</option>
+                                <option value="Ward Nursing Staff">Ward Nursing Staff</option>
+                                <option value="Duty Doctor">Duty Doctor</option>
+                                <option value="Supervisor">Supervisor</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="u-loginid" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                                Login ID <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="u-loginid" required autocomplete="off" placeholder="e.g. Staff01"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm font-bold text-teal-900">
+                        </div>
+
+                        <div>
+                            <label for="u-password" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                                Password <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="u-password" required autocomplete="off" placeholder="Create password"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm font-bold">
+                        </div>
+
+                        <div>
+                            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-user-plus"></i>
+                                <span>Create User</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Managed Users Table -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-800">Authorized Users List</h3>
+                        <p class="text-xs text-slate-500">Inactive users cannot log in until activated again • Master account cannot be deleted</p>
+                    </div>
+                    <div id="user-count-badge" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">
+                        Total Staff Users: 0
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-800 text-white text-xs uppercase tracking-wider">
+                                <th class="py-3 px-4">Full Name</th>
+                                <th class="py-3 px-4">Role</th>
+                                <th class="py-3 px-4">Login ID</th>
+                                <th class="py-3 px-4">Current / Modified Password</th>
+                                <th class="py-3 px-4">Status</th>
+                                <th class="py-3 px-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-table-body" class="divide-y divide-slate-200 text-sm bg-white">
+                            <!-- Populated dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== QUICK TRANSFER MODAL ==================== -->
+    <div id="modal-quick-transfer" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4">
+        <div class="animate-pop w-full max-w-md rounded-2xl bg-white text-slate-800 shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-blue-700 text-white px-5 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold text-sm">
+                    <i class="fa-solid fa-right-left text-blue-200"></i>
+                    <span>Quick Ward / Bed Transfer</span>
+                </div>
+                <button onclick="closeTransferModal()" class="text-blue-200 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="event.preventDefault(); executeQuickTransfer();" class="p-5 space-y-4">
+                <div id="transfer-patient-info" class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-xs space-y-1">
+                    <!-- Dynamic Patient Info -->
+                </div>
+
+                <div class="grid grid-cols-1 gap-3">
+                    <div>
+                        <label for="tr-ward" class="block text-xs font-bold text-slate-600 mb-1">New Ward <span class="text-red-500">*</span></label>
+                        <select id="tr-ward" required onchange="onTransferWardChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-medium outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">-- Select New Ward --</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="tr-loctype" class="block text-xs font-bold text-slate-600 mb-1">Location Type <span class="text-red-500">*</span></label>
+                            <select id="tr-loctype" required onchange="onTransferLocTypeChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-medium outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">-- Select Type --</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="tr-bedno" class="block text-xs font-bold text-slate-600 mb-1">New Bed No. <span class="text-red-500">*</span></label>
+                            <select id="tr-bedno" required onchange="checkTransferBedStatus()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-bold outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">-- No. --</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tr-status-banner" class="rounded-xl px-3.5 py-2.5 text-xs font-bold bg-slate-100 text-slate-600">
+                    Select destination Ward, Type, and Bed No.
+                </div>
+
+                <div>
+                    <label for="tr-reason" class="block text-xs font-bold text-slate-600 mb-1">Transfer Reason / Note</label>
+                    <input type="text" id="tr-reason" placeholder="e.g. Shifted to General Ward after stabilization"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeTransferModal()" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-sm transition">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-right-left"></i>
+                        <span>Confirm Transfer</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== QUICK DISCHARGE MODAL ==================== -->
+    <div id="modal-quick-discharge" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4">
+        <div class="animate-pop w-full max-w-md rounded-2xl bg-white text-slate-800 shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-amber-600 text-white px-5 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold text-sm">
+                    <i class="fa-solid fa-person-walking-arrow-right text-amber-100"></i>
+                    <span>Quick Patient Discharge</span>
+                </div>
+                <button onclick="closeDischargeModal()" class="text-amber-100 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="event.preventDefault(); executeQuickDischarge();" class="p-5 space-y-4">
+                <div id="discharge-patient-info" class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs space-y-1">
+                    <!-- Dynamic Patient Info -->
+                </div>
+
+                <div>
+                    <label for="dc-date" class="block text-xs font-bold text-slate-600 mb-1">Discharge Date & Time <span class="text-red-500">*</span></label>
+                    <input type="datetime-local" id="dc-date" required
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+
+                <div>
+                    <label for="dc-remarks" class="block text-xs font-bold text-slate-600 mb-1">Discharge Summary / Remarks</label>
+                    <textarea id="dc-remarks" rows="2" placeholder="e.g. Patient recovered and discharged in stable condition"
+                        class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeDischargeModal()" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-sm transition">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-check"></i>
+                        <span>Confirm Discharge</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== CHANGE / MODIFY PASSWORD MODAL ==================== -->
+    <div id="modal-change-password" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
+        <div class="animate-pop w-full max-w-md rounded-2xl bg-white text-slate-800 shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-teal-800 text-white px-5 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold text-sm">
+                    <i class="fa-solid fa-key text-amber-300"></i>
+                    <span>Modify My Password</span>
+                </div>
+                <button onclick="closeChangePasswordModal()" class="text-teal-200 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="event.preventDefault(); executePasswordChange();" class="p-5 space-y-4">
+                <div id="cp-user-info" class="bg-teal-50 border border-teal-200 rounded-xl p-3 text-xs text-teal-900 font-semibold">
+                    <!-- Dynamic User Details -->
+                </div>
+
+                <div>
+                    <label for="cp-old-pw" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                        Current Password <span class="text-red-500">*</span>
+                    </label>
+                    <input type="password" id="cp-old-pw" required autocomplete="off" placeholder="Enter current password..."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm font-bold">
+                </div>
+
+                <div>
+                    <label for="cp-new-pw" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                        New Password <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="cp-new-pw" required autocomplete="off" placeholder="Enter new password..."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm font-bold text-teal-900">
+                </div>
+
+                <div>
+                    <label for="cp-confirm-pw" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                        Confirm New Password <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="cp-confirm-pw" required autocomplete="off" placeholder="Re-enter new password..."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-teal-500 outline-none text-sm font-bold text-teal-900">
+                </div>
+
+                <p id="cp-error-msg" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-lg"></p>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeChangePasswordModal()" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-sm transition">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-check"></i>
+                        <span>Update Password</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== PATIENT MOVEMENT HISTORY MODAL ==================== -->
+    <div id="modal-movement-history" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
+        <div class="animate-pop w-full max-w-lg rounded-2xl bg-white text-slate-800 shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-slate-800 text-white px-5 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold text-sm">
+                    <i class="fa-solid fa-clock-rotate-left text-emerald-300"></i>
+                    <span>Patient Movement History</span>
+                </div>
+                <button onclick="closeMovementHistoryModal()" class="text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div id="mh-patient-header" class="bg-teal-50 border border-teal-200 rounded-xl p-3 text-xs space-y-1">
+                    <!-- Dynamic Patient Info -->
+                </div>
+                <div id="mh-timeline-list" class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                    <!-- Dynamic History Entries -->
+                </div>
+                <div class="flex justify-end pt-2 border-t border-slate-100">
+                    <button onclick="closeMovementHistoryModal()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm transition">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MASTER PASSWORD DELETE MODAL ==================== -->
+    <div id="modal-master-delete" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
+        <div class="animate-pop w-full max-w-sm rounded-2xl bg-white text-slate-800 shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-red-700 text-white px-5 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold text-sm">
+                    <i class="fa-solid fa-lock text-yellow-300"></i>
+                    <span>Master Password Required</span>
+                </div>
+                <button onclick="closeMasterDeleteModal()" class="text-red-200 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="event.preventDefault(); verifyAndExecuteDelete();" class="p-5 space-y-4">
+                <div id="master-delete-info" class="bg-red-50 border border-red-200 rounded-xl p-3 text-xs text-red-900 font-medium leading-relaxed">
+                    <!-- Dynamic Delete Target Info -->
+                </div>
+
+                <div>
+                    <label for="master-pw-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                        Enter Master Word / Password <span class="text-red-600">*</span>
+                    </label>
+                    <input type="password" id="master-pw-input" required autocomplete="off" placeholder="Enter master word..."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-red-500 focus:border-red-500 outline-none text-sm font-bold tracking-widest">
+                    <p id="master-pw-error" class="hidden text-xs font-bold text-red-600 mt-1.5">
+                        <i class="fa-solid fa-circle-exclamation mr-1"></i> Galat Master Word! Delete cancel kiya gaya.
+                    </p>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeMasterDeleteModal()" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-sm transition">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-red-700 hover:bg-red-800 text-white font-bold text-sm shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span>Verify & Delete</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== RED OCCUPIED POP-UP MODAL ==================== -->
+    <div id="modal-occupied" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4">
+        <div class="animate-pop w-full max-w-md rounded-2xl bg-red-700 text-white shadow-2xl border-2 border-red-400 overflow-hidden">
+            <div class="bg-red-900 px-5 py-3.5 flex items-center justify-between border-b border-red-600">
+                <div class="flex items-center gap-2 font-extrabold tracking-wide text-sm uppercase">
+                    <i class="fa-solid fa-triangle-exclamation text-yellow-300 text-lg"></i>
+                    <span>BED OCCUPIED ALERT</span>
+                </div>
+                <button onclick="closeOccupiedModal()" class="text-red-200 hover:text-white text-lg leading-none">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-6 text-center space-y-4">
+                <div class="inline-block px-4 py-1.5 rounded-full bg-red-900/80 border border-red-400 text-xs font-extrabold tracking-widest uppercase">
+                    BED / ROOM ALREADY OCCUPIED!
+                </div>
+                <div id="occupied-modal-details" class="bg-red-800/80 rounded-xl p-4 text-left text-sm font-semibold space-y-1.5 border border-red-500/60">
+                    <!-- Dynamic Ward / Type / Bed / Booked By -->
+                </div>
+                <button id="btn-occupied-ok" onclick="closeOccupiedModal()" class="w-full sm:w-36 py-2.5 px-6 rounded-xl bg-white hover:bg-red-50 text-red-700 font-extrabold text-sm shadow-lg transition cursor-pointer">
+                    OK
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SEARCH INFO + FOUND DETAILS PREVIEW MODAL ==================== -->
+    <div id="modal-found-preview" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4">
+        <div class="animate-pop w-full max-w-md rounded-2xl bg-white text-slate-800 shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-teal-800 text-white px-5 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold text-sm">
+                    <i class="fa-solid fa-user-check text-emerald-300"></i>
+                    <span>Found Patient Details</span>
+                </div>
+                <button onclick="closeFoundModal()" class="text-teal-200 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div id="found-modal-body" class="text-sm space-y-2">
+                    <!-- Dynamic Search Info & Found Details -->
+                </div>
+                <p class="text-xs font-semibold text-slate-600 bg-slate-100 p-3 rounded-xl">
+                    Do you want to load these patient details into the Admission Form?
+                </p>
+                <div class="flex items-center justify-end gap-2.5 pt-1">
+                    <button onclick="closeFoundModal()" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold text-sm transition">
+                        Cancel
+                    </button>
+                    <button id="btn-confirm-load" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm shadow transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-check"></i>
+                        <span>Load into Form</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== GENERAL INFO / NOT FOUND / SUCCESS TOAST MODAL ==================== -->
+    <div id="modal-alert" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+        <div class="animate-pop w-full max-w-sm rounded-2xl bg-white text-slate-800 shadow-2xl border border-slate-200 overflow-hidden">
+            <div id="alert-modal-header" class="bg-slate-800 text-white px-5 py-3 flex items-center justify-between">
+                <span id="alert-modal-title" class="font-bold text-sm">Information</span>
+                <button onclick="closeAlertModal()" class="text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p id="alert-modal-msg" class="text-sm text-slate-700 whitespace-pre-line leading-relaxed"></p>
+                <div id="alert-modal-actions" class="flex justify-end gap-2">
+                    <button onclick="closeAlertModal()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm transition">
+                        OK
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-white border-t border-slate-200 py-3 px-4 text-center text-xs font-semibold text-slate-500">
+        software created by Fareed Barkati(Manager)
+    </footer>
+
+    </div>
+
+    <script>
+        // ==================== CONFIGURATION & STATE ====================
+        const STORAGE_KEY = 'ward_patient_db_v1';
+        // Master Bed/Room Inventory matching Ward | Location Type | Bed / Room No.
+        const BED_MASTER = [
+            { ward: 'Emergency Ward', locType: 'Bed', bedNo: '01' },
+            { ward: 'Emergency Ward', locType: 'Bed', bedNo: '02' },
+            { ward: 'Emergency Ward', locType: 'Bed', bedNo: '03' },
+            { ward: 'Emergency Ward', locType: 'Bed', bedNo: '04' },
+
+            { ward: 'ICU Ward', locType: 'Bed', bedNo: '01' },
+            { ward: 'ICU Ward', locType: 'Bed', bedNo: '02' },
+            { ward: 'ICU Ward', locType: 'Bed', bedNo: '03' },
+            { ward: 'ICU Ward', locType: 'Bed', bedNo: '04' },
+            { ward: 'ICU Ward', locType: 'Bed', bedNo: '05' },
+            { ward: 'ICU Ward', locType: 'Bed', bedNo: '06' },
+            { ward: 'ICU Ward', locType: 'Private Room', bedNo: '01' },
+            { ward: 'ICU Ward', locType: 'Private Room', bedNo: '02' },
+            { ward: 'ICU Ward', locType: 'Private Room', bedNo: '03' },
+
+            { ward: 'HDU Ward', locType: 'Bed', bedNo: '01' },
+            { ward: 'HDU Ward', locType: 'Bed', bedNo: '02' },
+            { ward: 'HDU Ward', locType: 'Bed', bedNo: '03' },
+            { ward: 'HDU Ward', locType: 'Bed', bedNo: '04' },
+            { ward: 'HDU Ward', locType: 'Bed', bedNo: '05' },
+            { ward: 'HDU Ward', locType: 'Bed', bedNo: '06' },
+            { ward: 'HDU Ward', locType: 'Private Room', bedNo: '08' },
+
+            { ward: 'Gen-Ward', locType: 'Bed', bedNo: '01' },
+            { ward: 'Gen-Ward', locType: 'Bed', bedNo: '02' },
+            { ward: 'Gen-Ward', locType: 'Bed', bedNo: '03' },
+            { ward: 'Gen-Ward', locType: 'Bed', bedNo: '04' },
+            { ward: 'Gen-Ward', locType: 'Bed', bedNo: '05' }
+        ];
+
+        function getUniqueWards() {
+            const seen = new Set();
+            return BED_MASTER.map(item => item.ward).filter(w => {
+                if (seen.has(w)) return false;
+                seen.add(w);
+                return true;
+            });
+        }
+
+        function getLocationTypesForWard(ward) {
+            const seen = new Set();
+            return BED_MASTER
+                .filter(item => item.ward === ward)
+                .map(item => item.locType)
+                .filter(t => {
+                    if (seen.has(t)) return false;
+                    seen.add(t);
+                    return true;
+                });
+        }
+
+        function getBedsForWardAndType(ward, locType) {
+            return BED_MASTER
+                .filter(item => item.ward === ward && item.locType === locType)
+                .map(item => item.bedNo);
+        }
+
+        let patients = [];
+        let selectedWardFilter = 'ALL';
+        let pendingLoadPatient = null;
+        let activeTransferPatient = null;
+        let activeDischargePatient = null;
+
+        // Sample records starting at 202701
+        const SAMPLE_PATIENTS = [
+            {
+                id: 202701,
+                name: 'FAREED AHMED',
+                age: '42 Yrs',
+                gender: 'Male',
+                phone: '9876543210',
+                address: 'Katra, UP',
+                diagnosis: 'Viral Fever & Dehydration',
+                ward: 'Gen-Ward',
+                locType: 'Bed',
+                bedNo: '01',
+                admitDate: '2026-12-07T10:30',
+                status: 'Admitted',
+                dischDate: '',
+                remarks: 'Under observation',
+                movementHistory: [
+                    {
+                        action: 'Admitted',
+                        details: 'Admitted to Gen-Ward • Bed #01',
+                        byUser: 'Mohd Fareed (Master)',
+                        timestamp: '2026-12-07 10:30'
+                    }
+                ]
+            },
+            {
+                id: 202702,
+                name: 'SUNITA DEVI',
+                age: '29 Yrs',
+                gender: 'Female',
+                phone: '9123456780',
+                address: 'Gonda, UP',
+                diagnosis: 'Post-Op Recovery',
+                ward: 'ICU Ward',
+                locType: 'Private Room',
+                bedNo: '01',
+                admitDate: '2026-12-08T09:15',
+                status: 'Admitted',
+                dischDate: '',
+                remarks: 'Stable condition',
+                movementHistory: [
+                    {
+                        action: 'Admitted',
+                        details: 'Admitted to ICU Ward • Private Room #01',
+                        byUser: 'Mohd Fareed (Master)',
+                        timestamp: '2026-12-08 09:15'
+                    }
+                ]
+            }
+        ];
+
+        // ==================== CASCADING BED MASTER DROPDOWNS ====================
+        function populateWardSelect(selectId, selectedWard = '') {
+            const sel = document.getElementById(selectId);
+            const wards = getUniqueWards();
+            sel.innerHTML = '<option value="">-- Select Ward --</option>' +
+                wards.map(w => `<option value="${w}">${w}</option>`).join('');
+            if (selectedWard && wards.includes(selectedWard)) {
+                sel.value = selectedWard;
+            } else {
+                sel.value = '';
+            }
+        }
+
+        function populateLocTypeSelect(wardSelectId, locTypeSelectId, bedSelectId, selectedLoc = '', selectedBed = '') {
+            const ward = document.getElementById(wardSelectId).value;
+            const locSel = document.getElementById(locTypeSelectId);
+            const bedSel = document.getElementById(bedSelectId);
+
+            if (!ward) {
+                locSel.innerHTML = '<option value="">-- Select Type --</option>';
+                bedSel.innerHTML = '<option value="">-- Select No. --</option>';
+                return;
+            }
+
+            const types = getLocationTypesForWard(ward);
+            locSel.innerHTML = '<option value="">-- Select Type --</option>' +
+                types.map(t => `<option value="${t}">${t}</option>`).join('');
+
+            if (selectedLoc && types.includes(selectedLoc)) {
+                locSel.value = selectedLoc;
+            } else if (types.length === 1) {
+                locSel.value = types[0];
+            } else {
+                locSel.value = '';
+            }
+
+            populateBedNoSelect(wardSelectId, locTypeSelectId, bedSelectId, selectedBed);
+        }
+
+        function populateBedNoSelect(wardSelectId, locTypeSelectId, bedSelectId, selectedBed = '') {
+            const ward = document.getElementById(wardSelectId).value;
+            const locType = document.getElementById(locTypeSelectId).value;
+            const bedSel = document.getElementById(bedSelectId);
+
+            if (!ward || !locType) {
+                bedSel.innerHTML = '<option value="">-- Select No. --</option>';
+                return;
+            }
+
+            const beds = getBedsForWardAndType(ward, locType);
+            bedSel.innerHTML = '<option value="">-- Select No. --</option>' +
+                beds.map(b => `<option value="${b}">${b}</option>`).join('');
+
+            const normBed = formatBedNo(selectedBed);
+            if (normBed && beds.includes(normBed)) {
+                bedSel.value = normBed;
+            } else {
+                bedSel.value = '';
+            }
+        }
+
+        function onFormWardChange(showPopup = true) {
+            populateLocTypeSelect('f-ward', 'f-loctype', 'f-bedno');
+            onBedSelectionChange(showPopup);
+        }
+
+        function onFormLocTypeChange(showPopup = true) {
+            populateBedNoSelect('f-ward', 'f-loctype', 'f-bedno');
+            onBedSelectionChange(showPopup);
+        }
+
+        function onTransferWardChange() {
+            populateLocTypeSelect('tr-ward', 'tr-loctype', 'tr-bedno');
+            checkTransferBedStatus();
+        }
+
+        function onTransferLocTypeChange() {
+            populateBedNoSelect('tr-ward', 'tr-loctype', 'tr-bedno');
+            checkTransferBedStatus();
+        }
+
+        // ==================== MASTER & STAFF USER MANAGEMENT ====================
+        const MASTER_LOGIN_ID = 'Fareed1';
+        const MASTER_PW_STORAGE_KEY = 'ward_app_master_pw_v1';
+        const USERS_STORAGE_KEY = 'ward_app_users_v1';
+        const SESSION_AUTH_KEY = 'ward_app_session_user_v1';
+
+        let appUsers = [];
+        let currentSessionUser = null; // { loginId, name, role, isMaster }
+
+        function getMasterPassword() {
+            return localStorage.getItem(MASTER_PW_STORAGE_KEY) || '4415';
+        }
+
+        function setMasterPassword(newPw) {
+            localStorage.setItem(MASTER_PW_STORAGE_KEY, newPw);
+        }
+
+        function getCurrentActorLabel() {
+            if (!currentSessionUser) return 'System';
+            return `${currentSessionUser.name} (${currentSessionUser.loginId})`;
+        }
+
+        function formatNowTimestamp() {
+            const now = new Date();
+            return now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) +
+                ' ' + now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+        }
+
+        function loadUsersFromStorage() {
+            try {
+                const raw = localStorage.getItem(USERS_STORAGE_KEY);
+                appUsers = raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                appUsers = [];
+            }
+        }
+
+        function saveUsersToStorage() {
+            try {
+                localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(appUsers));
+            } catch (e) {
+                showAlert('Storage Error', 'Unable to save users: ' + e.message, 'bg-red-700');
+            }
+        }
+
+        function isMasterUser() {
+            return currentSessionUser && currentSessionUser.isMaster === true;
+        }
+
+        function toggleLoginPasswordVisibility() {
+            const pwInput = document.getElementById('login-password');
+            const eyeIcon = document.getElementById('login-eye-icon');
+            if (pwInput.type === 'password') {
+                pwInput.type = 'text';
+                eyeIcon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                pwInput.type = 'password';
+                eyeIcon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        }
+
+        function handleAppLogin() {
+            loadUsersFromStorage();
+            const enteredId = document.getElementById('login-userid').value.trim();
+            const enteredPw = document.getElementById('login-password').value.trim();
+            const errBox = document.getElementById('login-error-box');
+            const errText = document.getElementById('login-error-text');
+
+            // 1. Check Master Login ID & Password
+            if (enteredId === MASTER_LOGIN_ID && enteredPw === getMasterPassword()) {
+                errBox.classList.add('hidden');
+                currentSessionUser = {
+                    loginId: MASTER_LOGIN_ID,
+                    name: 'Mohd Fareed (Master)',
+                    role: 'Master Admin',
+                    isMaster: true
+                };
+                sessionStorage.setItem(SESSION_AUTH_KEY, JSON.stringify(currentSessionUser));
+                unlockAppUI();
+                return;
+            }
+
+            // 2. Check Other Created Users
+            const matchedUser = appUsers.find(u =>
+                String(u.loginId).toLowerCase() === enteredId.toLowerCase() &&
+                String(u.password) === enteredPw
+            );
+
+            if (matchedUser) {
+                if (matchedUser.active === false) {
+                    errText.textContent = 'Yeh User ID abhi INACTIVE hai! Master Admin se contact karein.';
+                    errBox.classList.remove('hidden');
+                    document.getElementById('login-password').value = '';
+                    return;
+                }
+                errBox.classList.add('hidden');
+                currentSessionUser = {
+                    loginId: matchedUser.loginId,
+                    name: matchedUser.fullName,
+                    role: matchedUser.role,
+                    isMaster: false
+                };
+                sessionStorage.setItem(SESSION_AUTH_KEY, JSON.stringify(currentSessionUser));
+                unlockAppUI();
+                return;
+            }
+
+            errText.textContent = 'Galat Login ID ya Password! Kripya sahi details dalein.';
+            errBox.classList.remove('hidden');
+            document.getElementById('login-password').value = '';
+            document.getElementById('login-password').focus();
+        }
+
+        function unlockAppUI() {
+            document.getElementById('login-gate').classList.add('hidden');
+            document.getElementById('app-protected-wrapper').classList.remove('hidden');
+
+            const userTab = document.getElementById('tab-users');
+            const userLabel = document.getElementById('logged-user-label');
+
+            if (isMasterUser()) {
+                userTab.classList.remove('hidden');
+                userLabel.textContent = `${currentSessionUser.loginId} (Master)`;
+            } else {
+                userTab.classList.add('hidden');
+                userLabel.textContent = currentSessionUser ? `${currentSessionUser.name}` : 'Staff';
+            }
+
+            switchTab('dashboard');
+        }
+
+        function logoutApp() {
+            sessionStorage.removeItem(SESSION_AUTH_KEY);
+            currentSessionUser = null;
+            document.getElementById('tab-users').classList.add('hidden');
+            document.getElementById('app-protected-wrapper').classList.add('hidden');
+            document.getElementById('login-gate').classList.remove('hidden');
+            document.getElementById('login-userid').value = '';
+            document.getElementById('login-password').value = '';
+            document.getElementById('login-error-box').classList.add('hidden');
+            setTimeout(() => document.getElementById('login-userid').focus(), 50);
+        }
+
+        function checkInitialAuth() {
+            loadUsersFromStorage();
+            try {
+                const rawSession = sessionStorage.getItem(SESSION_AUTH_KEY);
+                if (rawSession) {
+                    const parsed = JSON.parse(rawSession);
+                    if (parsed && parsed.isMaster) {
+                        currentSessionUser = parsed;
+                        unlockAppUI();
+                        return;
+                    }
+                    if (parsed && parsed.loginId) {
+                        const freshUser = appUsers.find(u => u.loginId === parsed.loginId && u.active !== false);
+                        if (freshUser) {
+                            currentSessionUser = parsed;
+                            unlockAppUI();
+                            return;
+                        }
+                    }
+                }
+            } catch (e) {}
+
+            setTimeout(() => {
+                const idInput = document.getElementById('login-userid');
+                if (idInput) idInput.focus();
+            }, 50);
+        }
+
+        // ---------- USER MANAGEMENT ACTIONS (MASTER ONLY) ----------
+        function createNewStaffUser() {
+            if (!isMasterUser()) return;
+
+            const fullName = document.getElementById('u-fullname').value.trim();
+            const role = document.getElementById('u-role').value;
+            const loginId = document.getElementById('u-loginid').value.trim();
+            const password = document.getElementById('u-password').value.trim();
+
+            if (!fullName || !loginId || !password) {
+                showAlert('Missing Details', 'Full Name, Login ID aur Password teeno bharna zaroori hai.', 'bg-amber-600');
+                return;
+            }
+
+            if (loginId.toLowerCase() === MASTER_LOGIN_ID.toLowerCase()) {
+                showAlert('Reserved ID', `"${MASTER_LOGIN_ID}" Master Admin ID hai. Koi doosri Login ID chunein.`, 'bg-red-700');
+                return;
+            }
+
+            const exists = appUsers.some(u => String(u.loginId).toLowerCase() === loginId.toLowerCase());
+            if (exists) {
+                showAlert('Duplicate Login ID', `Login ID "${loginId}" pehle se bana hua hai. Nayi ID likhein.`, 'bg-amber-600');
+                return;
+            }
+
+            appUsers.push({
+                id: 'USR_' + Date.now(),
+                fullName: fullName,
+                role: role,
+                loginId: loginId,
+                password: password,
+                active: true,
+                createdAt: new Date().toLocaleDateString()
+            });
+
+            saveUsersToStorage();
+            document.getElementById('create-user-form').reset();
+            renderUsersTable();
+            showAlert('User Created', `Naya user "${fullName}" (ID: ${loginId}) successfully create ho gaya hai (Status: Active).`, 'bg-teal-700');
+        }
+
+        function toggleUserActiveStatus(userId) {
+            if (!isMasterUser()) return;
+            const idx = appUsers.findIndex(u => u.id === userId);
+            if (idx >= 0) {
+                appUsers[idx].active = !appUsers[idx].active;
+                saveUsersToStorage();
+                renderUsersTable();
+            }
+        }
+
+        function requestDeleteStaffUser(userId) {
+            if (!isMasterUser()) return;
+            const target = appUsers.find(u => u.id === userId);
+            if (!target) return;
+
+            pendingDeleteAction = { type: 'DELETE_USER', userId: target.id };
+            document.getElementById('master-delete-info').innerHTML = `
+                <div>Aap niche diye gaye Staff User ko permanently <strong>DELETE</strong> karne ja rahe hain:</div>
+                <div class="mt-1.5 font-extrabold text-red-950">${target.fullName} (Login ID: ${target.loginId})</div>
+                <div class="text-[11px] text-red-800">Role: ${target.role} • Status: ${target.active ? 'Active' : 'Inactive'}</div>
+            `;
+            openMasterDeleteModal();
+        }
+
+        // ---------- MODIFY PASSWORD (STAFF & MASTER) ----------
+        function openChangePasswordModal() {
+            if (!currentSessionUser) return;
+            document.getElementById('cp-user-info').innerHTML = `
+                <div>Logged-in User: <strong>${currentSessionUser.name}</strong> (Login ID: <strong>${currentSessionUser.loginId}</strong>)</div>
+                <div class="text-[11px] text-teal-700 mt-0.5">${isMasterUser() ? 'Yeh aapka Master Password bhi update karega.' : 'Password modify karne ke baad naya password Master Panel mein bhi visible rahega.'}</div>
+            `;
+            document.getElementById('cp-old-pw').value = '';
+            document.getElementById('cp-new-pw').value = '';
+            document.getElementById('cp-confirm-pw').value = '';
+            document.getElementById('cp-error-msg').classList.add('hidden');
+
+            const modal = document.getElementById('modal-change-password');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('cp-old-pw').focus(), 50);
+        }
+
+        function closeChangePasswordModal() {
+            const modal = document.getElementById('modal-change-password');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function executePasswordChange() {
+            if (!currentSessionUser) return;
+            const oldPw = document.getElementById('cp-old-pw').value.trim();
+            const newPw = document.getElementById('cp-new-pw').value.trim();
+            const confirmPw = document.getElementById('cp-confirm-pw').value.trim();
+            const errEl = document.getElementById('cp-error-msg');
+
+            if (newPw.length < 3) {
+                errEl.textContent = 'Naya password kam se kam 3 characters ka hona chahiye.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            if (newPw !== confirmPw) {
+                errEl.textContent = 'New Password aur Confirm Password match nahi kar rahe hain.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            if (isMasterUser()) {
+                if (oldPw !== getMasterPassword()) {
+                    errEl.textContent = 'Current Master Password galat hai!';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
+                setMasterPassword(newPw);
+                closeChangePasswordModal();
+                renderUsersTable();
+                showAlert('Master Password Updated', 'Aapka Master Password successfully modify ho gaya hai.', 'bg-teal-700');
+                return;
+            }
+
+            // Staff user modifying own password
+            loadUsersFromStorage();
+            const idx = appUsers.findIndex(u => u.loginId === currentSessionUser.loginId);
+            if (idx < 0) {
+                errEl.textContent = 'User record nahi mila.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            if (appUsers[idx].password !== oldPw) {
+                errEl.textContent = 'Current Password galat hai!';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            appUsers[idx].password = newPw;
+            appUsers[idx].passwordModified = true;
+            appUsers[idx].passwordUpdatedAt = formatNowTimestamp();
+            saveUsersToStorage();
+            closeChangePasswordModal();
+            showAlert('Password Modified', 'Aapka password successfully update ho gaya hai! Agli baar naye password se login karein.', 'bg-teal-700');
+        }
+
+        function renderUsersTable() {
+            const tbody = document.getElementById('users-table-body');
+            const badge = document.getElementById('user-count-badge');
+            badge.textContent = `Total Staff Users: ${appUsers.length}`;
+
+            const masterRow = `
+                <tr class="bg-amber-50/60">
+                    <td class="py-3 px-4 font-extrabold text-slate-900">Mohd Fareed <span class="text-[11px] font-bold text-amber-700">(Master)</span></td>
+                    <td class="py-3 px-4 text-xs font-semibold text-slate-700">Master Admin</td>
+                    <td class="py-3 px-4 font-extrabold text-teal-800">${MASTER_LOGIN_ID}</td>
+                    <td class="py-3 px-4 font-mono text-xs font-bold text-amber-900">${getMasterPassword()} <span class="text-[10px] font-sans font-semibold text-amber-700">(Master Key)</span></td>
+                    <td class="py-3 px-4">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Active (Permanent)</span>
+                    </td>
+                    <td class="py-3 px-4 text-right text-xs font-semibold text-slate-500">
+                        <button onclick="openChangePasswordModal()" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs transition">
+                            <i class="fa-solid fa-key mr-1"></i> Change
+                        </button>
+                    </td>
+                </tr>
+            `;
+
+            if (appUsers.length === 0) {
+                tbody.innerHTML = masterRow + `
+                    <tr>
+                        <td colspan="6" class="py-6 text-center text-slate-400 text-xs font-medium">
+                            Abhi koi other user create nahi kiya gaya hai. Upar form se naya user banayein.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            const staffRows = appUsers.map(u => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-3 px-4 font-bold text-slate-800">${u.fullName}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600">${u.role}</td>
+                    <td class="py-3 px-4 font-extrabold text-teal-700">${u.loginId}</td>
+                    <td class="py-3 px-4">
+                        <div class="font-mono text-xs font-extrabold text-slate-800">${u.password}</div>
+                        ${u.passwordModified
+                            ? `<span class="inline-block mt-0.5 px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold"><i class="fa-solid fa-pen mr-0.5"></i> Modified (${u.passwordUpdatedAt || 'Updated'})</span>`
+                            : `<span class="text-[10px] text-slate-400">Initial Password</span>`
+                        }
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${u.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">
+                            ${u.active ? 'Active' : 'Inactive'}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1.5">
+                            <button onclick="toggleUserActiveStatus('${u.id}')"
+                                class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${u.active ? 'bg-amber-100 hover:bg-amber-600 text-amber-800 hover:text-white' : 'bg-emerald-100 hover:bg-emerald-600 text-emerald-800 hover:text-white'}">
+                                <i class="fa-solid ${u.active ? 'fa-user-slash' : 'fa-user-check'} mr-1"></i>
+                                ${u.active ? 'Set Inactive' : 'Set Active'}
+                            </button>
+                            <button onclick="requestDeleteStaffUser('${u.id}')" title="Delete User (Master Password Required)"
+                                class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-700 text-red-700 hover:text-white border border-red-200 text-xs font-bold transition">
+                                <i class="fa-solid fa-trash-can mr-1"></i> Delete
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+
+            tbody.innerHTML = masterRow + staffRows;
+        }
+
+        // ==================== INITIALIZATION ====================
+        window.onload = function () {
+            checkInitialAuth();
+            loadFromStorage();
+            populateWardSelect('f-ward');
+            populateWardSelect('tr-ward');
+            clearAdmissionForm();
+            refreshAllViews();
+        };
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeOccupiedModal();
+                closeFoundModal();
+                closeTransferModal();
+                closeDischargeModal();
+                closeMasterDeleteModal();
+                closeChangePasswordModal();
+                closeMovementHistoryModal();
+                closeAlertModal();
+            }
+        });
+
+        function loadFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    patients = JSON.parse(raw);
+                } else {
+                    patients = JSON.parse(JSON.stringify(SAMPLE_PATIENTS));
+                    saveToStorage();
+                }
+            } catch (err) {
+                patients = JSON.parse(JSON.stringify(SAMPLE_PATIENTS));
+            }
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(patients));
+            } catch (err) {
+                showAlert('Storage Error', 'Unable to save data to local storage: ' + err.message, 'bg-red-700');
+            }
+        }
+
+        // ==================== AUTO-INCREMENT PATIENT ID (202701+) ====================
+        function getNextPatientID() {
+            let maxID = 202700;
+            patients.forEach(p => {
+                const num = Number(p.id);
+                if (!isNaN(num) && num > maxID) {
+                    maxID = num;
+                }
+            });
+            return maxID + 1;
+        }
+
+        function formatBedNo(val) {
+            const trimmed = String(val || '').trim();
+            if (!trimmed) return '';
+            if (!isNaN(trimmed) && trimmed.length === 1) {
+                return '0' + trimmed;
+            }
+            return trimmed.toUpperCase();
+        }
+
+        function getCurrentDateTimeLocal() {
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            return now.toISOString().slice(0, 16);
+        }
+
+        // ==================== TAB & APP MODE NAVIGATION ====================
+        function switchTab(tabName) {
+            if (tabName === 'users' && !isMasterUser()) {
+                showAlert('Access Denied', 'User Management sirf Master ID (Fareed1) se login karne par hi open hota hai.', 'bg-red-700');
+                return;
+            }
+
+            ['dashboard', 'form', 'database', 'users'].forEach(t => {
+                const viewEl = document.getElementById('view-' + t);
+                const btn = document.getElementById('tab-' + t);
+                if (viewEl) viewEl.classList.add('hidden');
+                if (btn) {
+                    btn.classList.remove('bg-white', 'text-teal-900', 'shadow');
+                    if (t === 'users') {
+                        btn.classList.add('text-amber-200', 'hover:bg-white/10');
+                    } else {
+                        btn.classList.add('text-teal-100', 'hover:bg-white/10');
+                    }
+                }
+            });
+
+            document.getElementById('view-' + tabName).classList.remove('hidden');
+            const activeBtn = document.getElementById('tab-' + tabName);
+            activeBtn.classList.remove('text-teal-100', 'text-amber-200', 'hover:bg-white/10');
+            activeBtn.classList.add('bg-white', 'text-teal-900', 'shadow');
+
+            if (tabName === 'dashboard') refreshDashboard();
+            if (tabName === 'database') renderDatabaseTable();
+            if (tabName === 'users') renderUsersTable();
+        }
+
+        function toggleAppMode() {
+            document.body.classList.toggle('app-mode');
+            const icon = document.getElementById('icon-app-mode');
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+                icon.classList.replace('fa-expand', 'fa-compress');
+            } else {
+                document.exitFullscreen().catch(() => {});
+                icon.classList.replace('fa-compress', 'fa-expand');
+            }
+        }
+
+        // ==================== BED AVAILABILITY & RED OCCUPIED POP-UP ====================
+        function getBedOccupiedInfo(wardVal, locType, bedNo, excludePID = '') {
+            const normBed = formatBedNo(bedNo);
+            if (!wardVal || !locType || !normBed) return null;
+
+            const clash = patients.find(p =>
+                String(p.status).toLowerCase() === 'admitted' &&
+                String(p.id) !== String(excludePID) &&
+                String(p.ward).toLowerCase() === String(wardVal).toLowerCase() &&
+                String(p.locType).toLowerCase() === String(locType).toLowerCase() &&
+                formatBedNo(p.bedNo) === normBed
+            );
+
+            return clash || null;
+        }
+
+        function onBedSelectionChange(showPopupOnOccupied = true) {
+            const pID = document.getElementById('f-pid').value.trim();
+            const wardVal = document.getElementById('f-ward').value;
+            const locType = document.getElementById('f-loctype').value;
+            const bedNo = formatBedNo(document.getElementById('f-bedno').value);
+
+            const banner = document.getElementById('bed-status-banner');
+            const textEl = document.getElementById('bed-status-text');
+            const badgeEl = document.getElementById('bed-status-badge');
+
+            if (!wardVal || !locType || !bedNo) {
+                banner.className = 'rounded-xl px-4 py-3 text-sm font-bold flex items-center justify-between bg-slate-200/70 text-slate-600 transition-all';
+                textEl.innerHTML = '<i class="fa-solid fa-circle-info mr-1.5"></i> Select Ward, Type, and Bed No.';
+                badgeEl.className = 'text-xs uppercase px-2.5 py-1 rounded-lg bg-slate-300 text-slate-700';
+                badgeEl.textContent = 'PENDING';
+                return null;
+            }
+
+            const occupiedBy = getBedOccupiedInfo(wardVal, locType, bedNo, pID);
+
+            if (occupiedBy) {
+                banner.className = 'rounded-xl px-4 py-3 text-sm font-bold flex items-center justify-between bg-red-600 text-white shadow-sm transition-all';
+                textEl.innerHTML = `<i class="fa-solid fa-ban mr-1.5"></i> OCCUPIED — Booked by ID: ${occupiedBy.id} (${occupiedBy.name})`;
+                badgeEl.className = 'text-xs uppercase px-2.5 py-1 rounded-lg bg-red-900 text-white border border-red-400';
+                badgeEl.textContent = 'OCCUPIED';
+
+                if (showPopupOnOccupied) {
+                    showRedOccupiedPopup(wardVal, locType, bedNo, `ID: ${occupiedBy.id} (${occupiedBy.name})`);
+                }
+                return occupiedBy;
+            } else {
+                banner.className = 'rounded-xl px-4 py-3 text-sm font-bold flex items-center justify-between bg-emerald-600 text-white shadow-sm transition-all';
+                textEl.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i> ${wardVal} • ${locType} #${bedNo} is available`;
+                badgeEl.className = 'text-xs uppercase px-2.5 py-1 rounded-lg bg-emerald-900 text-emerald-100';
+                badgeEl.textContent = 'AVAILABLE';
+                return null;
+            }
+        }
+
+        function showRedOccupiedPopup(wardVal, locType, bedNo, bookedBy) {
+            const details = document.getElementById('occupied-modal-details');
+            details.innerHTML = `
+                <div class="flex justify-between"><span class="text-red-200">Ward:</span><span>${wardVal}</span></div>
+                <div class="flex justify-between"><span class="text-red-200">Location Type:</span><span>${locType}</span></div>
+                <div class="flex justify-between"><span class="text-red-200">Bed / Room No.:</span><span>${bedNo}</span></div>
+                <div class="flex justify-between border-t border-red-600 pt-1.5 mt-1.5"><span class="text-red-200">Booked By:</span><span class="text-yellow-200 font-bold">${bookedBy}</span></div>
+            `;
+            const modal = document.getElementById('modal-occupied');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('btn-occupied-ok').focus(), 50);
+        }
+
+        function closeOccupiedModal() {
+            const modal = document.getElementById('modal-occupied');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==================== ADMISSION FORM ACTIONS ====================
+        function openNewAdmissionForm(preWard = '', preLocType = '', preBedNo = '') {
+            clearAdmissionForm();
+            if (preWard) {
+                populateWardSelect('f-ward', preWard);
+                populateLocTypeSelect('f-ward', 'f-loctype', 'f-bedno', preLocType, preBedNo);
+            }
+            onBedSelectionChange(false);
+            switchTab('form');
+            document.getElementById('f-name').focus();
+        }
+
+        function renderFormMovementHistory(historyArr) {
+            const box = document.getElementById('form-movement-history-list');
+            if (!box) return;
+            if (!Array.isArray(historyArr) || historyArr.length === 0) {
+                box.innerHTML = '<p class="text-slate-400 italic">New admission — movement history will appear after saving.</p>';
+                return;
+            }
+            box.innerHTML = historyArr.slice().reverse().map(h => {
+                const badgeColor = h.action === 'Discharged'
+                    ? 'bg-amber-100 text-amber-800'
+                    : h.action === 'Transferred'
+                        ? 'bg-blue-100 text-blue-800'
+                        : 'bg-teal-100 text-teal-800';
+                return `
+                    <div class="bg-white rounded-xl px-3 py-2 border border-teal-100 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${badgeColor}">${h.action}</span>
+                            <span class="font-semibold text-slate-800 ml-1.5">${h.details}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-500 font-medium">
+                            By: <strong class="text-teal-800">${h.byUser || 'System'}</strong> • ${h.timestamp || ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function clearAdmissionForm() {
+            document.getElementById('admission-form').reset();
+            populateWardSelect('f-ward');
+            populateLocTypeSelect('f-ward', 'f-loctype', 'f-bedno');
+            document.getElementById('f-pid').value = getNextPatientID();
+            document.getElementById('f-admit-date').value = getCurrentDateTimeLocal();
+            renderFormMovementHistory([]);
+            onBedSelectionChange(false);
+        }
+
+        function saveOrUpdatePatient() {
+            let pID = document.getElementById('f-pid').value.trim();
+            if (!pID) {
+                pID = String(getNextPatientID());
+                document.getElementById('f-pid').value = pID;
+            }
+
+            const pName = document.getElementById('f-name').value.trim().toUpperCase();
+            const age = document.getElementById('f-age').value.trim();
+            const gender = document.getElementById('f-gender').value;
+            const phone = document.getElementById('f-phone').value.trim();
+            const address = document.getElementById('f-address').value.trim();
+            const diagnosis = document.getElementById('f-diagnosis').value.trim();
+            const wardVal = document.getElementById('f-ward').value;
+            const locType = document.getElementById('f-loctype').value;
+            const bedNo = formatBedNo(document.getElementById('f-bedno').value);
+            const admitDate = document.getElementById('f-admit-date').value;
+            const remarks = document.getElementById('f-remarks').value.trim();
+
+            if (!pName) {
+                showAlert('Missing Details', 'Please enter the Patient Name (B4) before saving.', 'bg-amber-600');
+                return;
+            }
+
+            const existingForStatus = patients.find(p => String(p.id) === String(pID));
+            const statusVal = existingForStatus ? existingForStatus.status : 'Admitted';
+            const dischDate = existingForStatus ? (existingForStatus.dischDate || '') : '';
+
+            if (statusVal === 'Admitted') {
+                const clash = getBedOccupiedInfo(wardVal, locType, bedNo, pID);
+                if (clash) {
+                    showRedOccupiedPopup(wardVal, locType, bedNo, `ID: ${clash.id} (${clash.name})`);
+                    return;
+                }
+            }
+
+            const numericID = isNaN(Number(pID)) ? pID : Number(pID);
+            const existingIndex = patients.findIndex(p => String(p.id) === String(pID));
+            const actorName = getCurrentActorLabel();
+            const nowStr = formatNowTimestamp();
+
+            let historyList = [];
+            if (existingIndex >= 0) {
+                const prev = patients[existingIndex];
+                historyList = Array.isArray(prev.movementHistory) ? [...prev.movementHistory] : [];
+
+                const prevLoc = `${prev.ward} • ${prev.locType} #${formatBedNo(prev.bedNo)}`;
+                const newLoc = `${wardVal} • ${locType} #${bedNo}`;
+
+                if (prev.status !== 'Discharged' && statusVal === 'Discharged') {
+                    historyList.push({
+                        action: 'Discharged',
+                        details: `Discharged from ${newLoc}`,
+                        byUser: actorName,
+                        timestamp: nowStr
+                    });
+                } else if (prevLoc !== newLoc) {
+                    historyList.push({
+                        action: 'Transferred',
+                        details: `Moved from ${prevLoc} -> ${newLoc}`,
+                        byUser: actorName,
+                        timestamp: nowStr
+                    });
+                } else {
+                    historyList.push({
+                        action: 'Updated',
+                        details: `Record updated (${statusVal} • ${newLoc})`,
+                        byUser: actorName,
+                        timestamp: nowStr
+                    });
+                }
+            } else {
+                historyList.push({
+                    action: statusVal === 'Discharged' ? 'Admitted & Discharged' : 'Admitted',
+                    details: `Admitted to ${wardVal} • ${locType} #${bedNo}`,
+                    byUser: actorName,
+                    timestamp: nowStr
+                });
+            }
+
+            const record = {
+                id: numericID,
+                name: pName,
+                age: age,
+                gender: gender,
+                phone: phone,
+                address: address,
+                diagnosis: diagnosis,
+                ward: wardVal,
+                locType: locType,
+                bedNo: bedNo,
+                admitDate: admitDate,
+                status: statusVal,
+                dischDate: dischDate,
+                remarks: remarks,
+                movementHistory: historyList,
+                lastActionBy: actorName,
+                updatedAt: nowStr
+            };
+
+            if (existingIndex >= 0) {
+                patients[existingIndex] = record;
+            } else {
+                patients.push(record);
+            }
+
+            saveToStorage();
+            clearAdmissionForm();
+            refreshAllViews();
+
+            showAlert(
+                'Success',
+                `Patient ID ${numericID} (${pName}) has been saved/updated successfully!\nStatus: ${statusVal}`,
+                'bg-teal-700'
+            );
+        }
+
+        // ==================== SEARCH, LOAD, TRANSFER & DISCHARGE ====================
+        function findPatientRecord(query) {
+            const q = String(query || '').trim();
+            if (!q) return null;
+
+            let found = patients.find(p => String(p.id).toLowerCase() === q.toLowerCase());
+            if (found) return found;
+
+            found = patients.find(p => String(p.name).toLowerCase().includes(q.toLowerCase()));
+            return found || null;
+        }
+
+        function handleDashboardSearch() {
+            const q = document.getElementById('dash-search-input').value.trim();
+            const h11Box = document.getElementById('dash-h11-box');
+
+            if (!q) {
+                h11Box.textContent = 'No active search';
+                h11Box.className = 'mt-1 text-sm font-bold text-slate-500 truncate';
+                return;
+            }
+
+            const found = findPatientRecord(q);
+            if (found) {
+                h11Box.textContent = `ID: ${found.id} — ${found.name} (${found.status})`;
+                h11Box.className = 'mt-1 text-sm font-extrabold text-teal-700 truncate';
+            } else {
+                h11Box.textContent = 'No Patient Found';
+                h11Box.className = 'mt-1 text-sm font-bold text-red-600 truncate';
+            }
+        }
+
+        function triggerLoadFromDashboard() {
+            const q = document.getElementById('dash-search-input').value.trim();
+            requestLoadPatientWithPreview(q, 'Dashboard Search (H8 / H11)');
+        }
+
+        // ---------- QUICK TRANSFER FROM DASHBOARD ----------
+        function triggerTransferFromDashboard() {
+            const q = document.getElementById('dash-search-input').value.trim();
+            if (!q) {
+                showAlert('Search Required', 'Pehle search box mein Patient ID ya Name likhein.', 'bg-amber-600');
+                return;
+            }
+
+            const found = findPatientRecord(q);
+            if (!found) {
+                showAlert('Not Found', `"${q}" se koi patient record nahi mila.`, 'bg-red-700');
+                return;
+            }
+
+            if (found.status !== 'Admitted') {
+                showAlert('Cannot Transfer', `Patient ID ${found.id} (${found.name}) pehle se Discharged hain. Sirf Admitted patients ko transfer kiya ja sakta hai.`, 'bg-amber-600');
+                return;
+            }
+
+            openQuickTransferModal(found);
+        }
+
+        function openQuickTransferModal(patient) {
+            activeTransferPatient = patient;
+            document.getElementById('transfer-patient-info').innerHTML = `
+                <div class="flex justify-between"><span class="text-slate-500">Patient:</span><span class="font-extrabold text-blue-900">${patient.id} — ${patient.name}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Current Location:</span><span class="font-bold text-slate-800">${patient.ward} • ${patient.locType} #${formatBedNo(patient.bedNo)}</span></div>
+            `;
+
+            populateWardSelect('tr-ward');
+            populateLocTypeSelect('tr-ward', 'tr-loctype', 'tr-bedno');
+            document.getElementById('tr-reason').value = '';
+
+            const statusBanner = document.getElementById('tr-status-banner');
+            statusBanner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-bold bg-slate-100 text-slate-600';
+            statusBanner.textContent = 'Select destination Ward, Type, and Bed No.';
+
+            const modal = document.getElementById('modal-quick-transfer');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function checkTransferBedStatus() {
+            if (!activeTransferPatient) return;
+            const newWard = document.getElementById('tr-ward').value;
+            const newLoc = document.getElementById('tr-loctype').value;
+            const newBed = formatBedNo(document.getElementById('tr-bedno').value);
+            const banner = document.getElementById('tr-status-banner');
+
+            if (!newWard || !newLoc || !newBed) {
+                banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-bold bg-slate-100 text-slate-600';
+                banner.textContent = 'Select destination Ward, Type, and Bed No.';
+                return;
+            }
+
+            const clash = getBedOccupiedInfo(newWard, newLoc, newBed, activeTransferPatient.id);
+            if (clash) {
+                banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-bold bg-red-600 text-white';
+                banner.innerHTML = `<i class="fa-solid fa-ban mr-1"></i> OCCUPIED by ID: ${clash.id} (${clash.name})`;
+            } else {
+                banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-bold bg-emerald-600 text-white';
+                banner.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> ${newWard} • ${newLoc} #${newBed} is available`;
+            }
+        }
+
+        function executeQuickTransfer() {
+            if (!activeTransferPatient) return;
+            const newWard = document.getElementById('tr-ward').value;
+            const newLoc = document.getElementById('tr-loctype').value;
+            const newBed = formatBedNo(document.getElementById('tr-bedno').value);
+            const reason = document.getElementById('tr-reason').value.trim();
+
+            if (!newWard || !newLoc || !newBed) {
+                showAlert('Missing Details', 'Naya Ward, Location Type aur Bed No. select karein.', 'bg-amber-600');
+                return;
+            }
+
+            const clash = getBedOccupiedInfo(newWard, newLoc, newBed, activeTransferPatient.id);
+            if (clash) {
+                showRedOccupiedPopup(newWard, newLoc, newBed, `ID: ${clash.id} (${clash.name})`);
+                return;
+            }
+
+            const idx = patients.findIndex(p => String(p.id) === String(activeTransferPatient.id));
+            if (idx >= 0) {
+                const actorName = getCurrentActorLabel();
+                const nowStr = formatNowTimestamp();
+                const oldLocStr = `${patients[idx].ward} • ${patients[idx].locType} #${formatBedNo(patients[idx].bedNo)}`;
+                const newLocStr = `${newWard} • ${newLoc} #${newBed}`;
+                const note = `[Transferred: ${oldLocStr} -> ${newLocStr} by ${actorName}${reason ? ' | ' + reason : ''}]`;
+
+                if (!Array.isArray(patients[idx].movementHistory)) {
+                    patients[idx].movementHistory = [];
+                }
+                patients[idx].movementHistory.push({
+                    action: 'Transferred',
+                    details: `${oldLocStr} -> ${newLocStr}${reason ? ' (' + reason + ')' : ''}`,
+                    byUser: actorName,
+                    timestamp: nowStr
+                });
+
+                patients[idx].ward = newWard;
+                patients[idx].locType = newLoc;
+                patients[idx].bedNo = newBed;
+                patients[idx].remarks = patients[idx].remarks ? `${patients[idx].remarks} ${note}` : note;
+                patients[idx].lastActionBy = actorName;
+                patients[idx].updatedAt = nowStr;
+
+                saveToStorage();
+                refreshAllViews();
+                handleDashboardSearch();
+                const pid = patients[idx].id;
+                const pname = patients[idx].name;
+                closeTransferModal();
+
+                showAlert('Transfer Successful', `Patient ID ${pid} (${pname}) ko ${newWard} (${newLoc} #${newBed}) mein transfer kar diya gaya hai.`, 'bg-blue-700');
+            }
+        }
+
+        function closeTransferModal() {
+            const modal = document.getElementById('modal-quick-transfer');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeTransferPatient = null;
+        }
+
+        // ---------- QUICK DISCHARGE FROM DASHBOARD ----------
+        function triggerDischargeFromDashboard() {
+            const q = document.getElementById('dash-search-input').value.trim();
+            if (!q) {
+                showAlert('Search Required', 'Pehle search box mein Patient ID ya Name likhein.', 'bg-amber-600');
+                return;
+            }
+
+            const found = findPatientRecord(q);
+            if (!found) {
+                showAlert('Not Found', `"${q}" se koi patient record nahi mila.`, 'bg-red-700');
+                return;
+            }
+
+            if (found.status === 'Discharged') {
+                showAlert('Already Discharged', `Patient ID ${found.id} (${found.name}) pehle se Discharged hain.`, 'bg-amber-600');
+                return;
+            }
+
+            openQuickDischargeModal(found);
+        }
+
+        function openQuickDischargeModal(patient) {
+            activeDischargePatient = patient;
+            document.getElementById('discharge-patient-info').innerHTML = `
+                <div class="flex justify-between"><span class="text-slate-500">Patient:</span><span class="font-extrabold text-amber-900">${patient.id} — ${patient.name}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Ward / Bed:</span><span class="font-bold text-slate-800">${patient.ward} • ${patient.locType} #${formatBedNo(patient.bedNo)}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Admitted On:</span><span class="font-semibold text-slate-700">${patient.admitDate || '-'}</span></div>
+            `;
+
+            document.getElementById('dc-date').value = getCurrentDateTimeLocal();
+            document.getElementById('dc-remarks').value = patient.remarks || '';
+
+            const modal = document.getElementById('modal-quick-discharge');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function executeQuickDischarge() {
+            if (!activeDischargePatient) return;
+            const dcDate = document.getElementById('dc-date').value;
+            const dcRemarks = document.getElementById('dc-remarks').value.trim();
+
+            if (!dcDate) {
+                showAlert('Missing Date', 'Discharge Date & Time select karein.', 'bg-amber-600');
+                return;
+            }
+
+            const idx = patients.findIndex(p => String(p.id) === String(activeDischargePatient.id));
+            if (idx >= 0) {
+                const actorName = getCurrentActorLabel();
+                const nowStr = formatNowTimestamp();
+                const locStr = `${patients[idx].ward} • ${patients[idx].locType} #${formatBedNo(patients[idx].bedNo)}`;
+
+                if (!Array.isArray(patients[idx].movementHistory)) {
+                    patients[idx].movementHistory = [];
+                }
+                patients[idx].movementHistory.push({
+                    action: 'Discharged',
+                    details: `Discharged from ${locStr}${dcRemarks ? ' (' + dcRemarks + ')' : ''}`,
+                    byUser: actorName,
+                    timestamp: nowStr
+                });
+
+                patients[idx].status = 'Discharged';
+                patients[idx].dischDate = dcDate;
+                patients[idx].remarks = dcRemarks;
+                patients[idx].lastActionBy = actorName;
+                patients[idx].updatedAt = nowStr;
+
+                saveToStorage();
+                refreshAllViews();
+                handleDashboardSearch();
+                const pid = patients[idx].id;
+                const pname = patients[idx].name;
+                closeDischargeModal();
+
+                showAlert('Discharged', `Patient ID ${pid} (${pname}) ko successfully Discharge kar diya gaya hai aur bed ab available hai.`, 'bg-amber-600');
+            }
+        }
+
+        function closeDischargeModal() {
+            const modal = document.getElementById('modal-quick-discharge');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeDischargePatient = null;
+        }
+
+        // ---------- EXISTING LOAD PREVIEW ----------
+        function lookupByFormID() {
+            const q = document.getElementById('f-pid').value.trim();
+            requestLoadPatientWithPreview(q, 'Admission Form (B3)');
+        }
+
+        function requestLoadPatientWithPreview(searchKey, searchSource) {
+            const key = String(searchKey || '').trim();
+            if (!key) {
+                showAlert('Not Found', 'No search query or Patient ID provided. Please enter an ID or Name first.', 'bg-amber-600');
+                return;
+            }
+
+            const found = findPatientRecord(key);
+            if (!found) {
+                showAlert(
+                    'Not Found',
+                    `Search Info: "${key}" (${searchSource})\nNo matching patient record was found in the database.`,
+                    'bg-red-700'
+                );
+                return;
+            }
+
+            pendingLoadPatient = found;
+            const body = document.getElementById('found-modal-body');
+            body.innerHTML = `
+                <div class="text-xs bg-teal-50 text-teal-800 px-3 py-2 rounded-lg border border-teal-200 font-semibold">
+                    Search Info: <span class="font-bold">${key}</span> (${searchSource})
+                </div>
+                <div class="border border-slate-200 rounded-xl p-3.5 space-y-1.5 text-sm">
+                    <div class="flex justify-between"><span class="text-slate-500">Found ID:</span><span class="font-extrabold text-teal-800">${found.id}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Found Name:</span><span class="font-bold">${found.name}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Ward / Type / Bed:</span><span class="font-semibold">${found.ward} / ${found.locType} / ${formatBedNo(found.bedNo)}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Status:</span>
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold ${found.status === 'Admitted' ? 'bg-teal-100 text-teal-800' : 'bg-amber-100 text-amber-800'}">${found.status}</span>
+                    </div>
+                </div>
+                <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-1.5">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                        <i class="fa-solid fa-clock-rotate-left text-teal-700 mr-1"></i> Patient Movement History
+                    </div>
+                    <div class="max-h-28 overflow-y-auto space-y-1 text-xs">
+                        ${(Array.isArray(found.movementHistory) && found.movementHistory.length > 0)
+                            ? found.movementHistory.slice().reverse().map(h => `
+                                <div class="bg-white p-2 rounded-lg border border-slate-200">
+                                    <div class="font-bold text-slate-800">${h.action}: <span class="font-normal">${h.details}</span></div>
+                                    <div class="text-[11px] text-teal-800 font-semibold">By: ${h.byUser || 'System'} <span class="text-slate-400 font-normal">(${h.timestamp || ''})</span></div>
+                                </div>
+                            `).join('')
+                            : '<div class="text-slate-400 italic">No movement history recorded yet.</div>'
+                        }
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('btn-confirm-load').onclick = function () {
+                if (pendingLoadPatient) {
+                    populateAdmissionForm(pendingLoadPatient);
+                    closeFoundModal();
+                }
+            };
+
+            const modal = document.getElementById('modal-found-preview');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeFoundModal() {
+            const modal = document.getElementById('modal-found-preview');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingLoadPatient = null;
+        }
+
+        function populateAdmissionForm(p) {
+            document.getElementById('f-pid').value = p.id;
+            document.getElementById('f-name').value = p.name;
+            document.getElementById('f-age').value = p.age || '';
+            document.getElementById('f-gender').value = p.gender || '';
+            document.getElementById('f-phone').value = p.phone || '';
+            document.getElementById('f-address').value = p.address || '';
+            document.getElementById('f-diagnosis').value = p.diagnosis || '';
+            populateWardSelect('f-ward', p.ward || '');
+            populateLocTypeSelect('f-ward', 'f-loctype', 'f-bedno', p.locType || '', p.bedNo || '');
+            document.getElementById('f-admit-date').value = p.admitDate || '';
+            document.getElementById('f-remarks').value = p.remarks || '';
+            renderFormMovementHistory(p.movementHistory || []);
+
+            onBedSelectionChange(false);
+            switchTab('form');
+        }
+
+        // ==================== DASHBOARD & DATABASE RENDERING ====================
+        function refreshAllViews() {
+            refreshDashboard();
+            renderDatabaseTable();
+        }
+
+        function refreshDashboard() {
+            const total = patients.length;
+            const admitted = patients.filter(p => p.status === 'Admitted').length;
+            const discharged = patients.filter(p => p.status === 'Discharged').length;
+            const totalBeds = BED_MASTER.length;
+            const available = Math.max(0, totalBeds - admitted);
+
+            document.getElementById('kpi-total').textContent = total;
+            document.getElementById('kpi-admitted').textContent = admitted;
+            document.getElementById('kpi-discharged').textContent = discharged;
+            document.getElementById('kpi-available').textContent = available;
+
+            const pillsContainer = document.getElementById('ward-filter-pills');
+            const wardNames = ['ALL', ...getUniqueWards()];
+            pillsContainer.innerHTML = wardNames.map(w => {
+                const active = selectedWardFilter === w;
+                return `<button onclick="setWardFilter('${w}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${active ? 'bg-teal-700 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${w === 'ALL' ? 'All Wards' : w}</button>`;
+            }).join('');
+
+            const grid = document.getElementById('bed-grid-container');
+            let cardsHTML = '';
+
+            BED_MASTER.forEach(item => {
+                if (selectedWardFilter !== 'ALL' && selectedWardFilter !== item.ward) return;
+
+                const bed = item.bedNo;
+                const occ = getBedOccupiedInfo(item.ward, item.locType, bed);
+                if (occ) {
+                    cardsHTML += `
+                        <div onclick="requestLoadPatientWithPreview('${occ.id}', 'Dashboard Bed Card')"
+                            class="cursor-pointer rounded-xl p-3 bg-red-600 hover:bg-red-700 text-white shadow-sm border border-red-400 transition transform hover:-translate-y-0.5 flex flex-col justify-between">
+                            <div class="flex items-center justify-between text-[11px] font-bold text-red-100">
+                                <span class="truncate">${item.ward}</span>
+                                <span class="bg-red-900/80 px-1.5 py-0.5 rounded">#${bed}</span>
+                            </div>
+                            <div class="my-2">
+                                <div class="text-xs font-extrabold truncate">${occ.name}</div>
+                                <div class="text-[11px] text-yellow-200 font-semibold">ID: ${occ.id}</div>
+                                <div class="text-[10px] text-red-100 truncate">${item.locType}</div>
+                            </div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider bg-red-800/90 text-center py-1 rounded-lg">
+                                OCCUPIED
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    cardsHTML += `
+                        <div onclick="openNewAdmissionForm('${item.ward}', '${item.locType}', '${bed}')"
+                            class="cursor-pointer rounded-xl p-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 transition transform hover:-translate-y-0.5 flex flex-col justify-between">
+                            <div class="flex items-center justify-between text-[11px] font-bold text-emerald-700">
+                                <span class="truncate">${item.ward}</span>
+                                <span class="bg-emerald-200/80 px-1.5 py-0.5 rounded">#${bed}</span>
+                            </div>
+                            <div class="my-2">
+                                <div class="text-xs font-bold text-emerald-800">${item.locType}</div>
+                                <div class="text-[11px] text-emerald-600">Click to Admit</div>
+                            </div>
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider bg-emerald-600 text-white text-center py-1 rounded-lg">
+                                AVAILABLE
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+
+            grid.innerHTML = cardsHTML;
+        }
+
+        function setWardFilter(ward) {
+            selectedWardFilter = ward;
+            refreshDashboard();
+        }
+
+        function renderDatabaseTable() {
+            const tbody = document.getElementById('db-table-body');
+            const query = document.getElementById('db-search-input').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('db-status-filter').value;
+
+            const filtered = patients.filter(p => {
+                const matchesStatus = statusFilter === 'ALL' || p.status === statusFilter;
+                const matchesQuery = !query ||
+                    String(p.id).toLowerCase().includes(query) ||
+                    String(p.name).toLowerCase().includes(query) ||
+                    String(p.ward).toLowerCase().includes(query) ||
+                    String(p.diagnosis).toLowerCase().includes(query);
+                return matchesStatus && matchesQuery;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="py-8 text-center text-slate-400 font-medium">
+                            No matching patient records found.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.slice().reverse().map(p => `
+                <tr class="hover:bg-teal-50/50 transition">
+                    <td class="py-3 px-4">
+                        <button onclick="requestLoadPatientWithPreview('${p.id}', 'Patient Database Table')"
+                            class="font-extrabold text-teal-700 hover:text-teal-900 underline decoration-teal-400 underline-offset-2">
+                            ${p.id}
+                        </button>
+                    </td>
+                    <td class="py-3 px-4 font-bold text-slate-800">${p.name}</td>
+                    <td class="py-3 px-4 text-slate-600 text-xs">${p.age || '-'} ${p.gender ? '/ ' + p.gender : ''}</td>
+                    <td class="py-3 px-4 text-xs font-semibold text-slate-700">${p.ward} • ${p.locType} #${formatBedNo(p.bedNo)}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600">${p.diagnosis || '-'}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${p.status === 'Admitted' ? 'bg-teal-100 text-teal-800' : 'bg-amber-100 text-amber-800'}">
+                            ${p.status}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 text-xs">
+                        ${(() => {
+                            const hist = Array.isArray(p.movementHistory) ? p.movementHistory : [];
+                            const latest = hist.length > 0 ? hist[hist.length - 1] : null;
+                            if (!latest) return '<span class="text-slate-400">-</span>';
+                            return `
+                                <div class="font-semibold text-slate-700">${latest.action} • <span class="text-teal-800 font-bold">${latest.byUser || 'System'}</span></div>
+                                <button onclick="openMovementHistoryModal('${p.id}')" class="text-[11px] text-blue-600 hover:underline font-semibold mt-0.5">
+                                    <i class="fa-solid fa-clock-rotate-left mr-0.5"></i> View Full History (${hist.length})
+                                </button>
+                            `;
+                        })()}
+                    </td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1.5">
+                            <button onclick="requestLoadPatientWithPreview('${p.id}', 'Database Edit Button')"
+                                class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-teal-700 hover:text-white text-slate-700 text-xs font-bold transition">
+                                <i class="fa-solid fa-pen-to-square mr-1"></i> Load / Edit
+                            </button>
+                            <button onclick="requestDeleteSinglePatient('${p.id}')" title="Delete Patient Record (Master Word Required)"
+                                class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-700 text-red-700 hover:text-white border border-red-200 text-xs font-bold transition">
+                                <i class="fa-solid fa-trash-can mr-1"></i> Delete
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // ==================== CSV EXPORT & SAMPLE RESET ====================
+        function exportToCSV() {
+            const headers = ['Patient ID', 'Patient Name', 'Age', 'Gender', 'Contact', 'Diagnosis', 'Ward', 'Location Type', 'Bed No', 'Admission Date', 'Status', 'Discharge Date', 'Remarks'];
+            const rows = patients.map(p => [
+                p.id, p.name, p.age, p.gender, p.phone, p.diagnosis, p.ward, p.locType, formatBedNo(p.bedNo), p.admitDate, p.status, p.dischDate, p.remarks
+            ].map(val => `"${String(val || '').replace(/"/g, '""')}"`).join(','));
+
+            const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement('a');
+            link.setAttribute('href', encodedUri);
+            link.setAttribute('download', `Patient_Database_${new Date().toISOString().slice(0, 10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Master delete word uses getMasterPassword()
+        let pendingDeleteAction = null;
+
+        function requestDeleteSinglePatient(patientId) {
+            const target = patients.find(p => String(p.id) === String(patientId));
+            if (!target) {
+                showAlert('Not Found', 'Patient record nahi mila.', 'bg-red-700');
+                return;
+            }
+            pendingDeleteAction = { type: 'SINGLE', patientId: target.id };
+            document.getElementById('master-delete-info').innerHTML = `
+                <div>Aap niche diye gaye patient record ko permanently <strong>DELETE</strong> karne ja rahe hain:</div>
+                <div class="mt-1.5 font-extrabold text-red-950">ID: ${target.id} — ${target.name}</div>
+                <div class="text-[11px] text-red-800">${target.ward} • ${target.locType} #${formatBedNo(target.bedNo)} (${target.status})</div>
+            `;
+            openMasterDeleteModal();
+        }
+
+        function confirmResetDatabase() {
+            pendingDeleteAction = { type: 'RESET_ALL' };
+            document.getElementById('master-delete-info').innerHTML = `
+                <div><strong>Warning:</strong> Aap poora Patient Database <strong>DELETE / RESET</strong> karke default sample records (202701, 202702) restore karne ja rahe hain.</div>
+            `;
+            openMasterDeleteModal();
+        }
+
+        function openMasterDeleteModal() {
+            const pwInput = document.getElementById('master-pw-input');
+            const errEl = document.getElementById('master-pw-error');
+            pwInput.value = '';
+            errEl.classList.add('hidden');
+
+            const modal = document.getElementById('modal-master-delete');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => pwInput.focus(), 50);
+        }
+
+        function closeMasterDeleteModal() {
+            const modal = document.getElementById('modal-master-delete');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingDeleteAction = null;
+        }
+
+        function verifyAndExecuteDelete() {
+            const entered = document.getElementById('master-pw-input').value.trim();
+            const errEl = document.getElementById('master-pw-error');
+
+            if (entered !== getMasterPassword()) {
+                errEl.classList.remove('hidden');
+                document.getElementById('master-pw-input').select();
+                return;
+            }
+
+            if (!pendingDeleteAction) {
+                closeMasterDeleteModal();
+                return;
+            }
+
+            if (pendingDeleteAction.type === 'SINGLE') {
+                const delId = pendingDeleteAction.patientId;
+                const idx = patients.findIndex(p => String(p.id) === String(delId));
+                if (idx >= 0) {
+                    const removed = patients[idx];
+                    patients.splice(idx, 1);
+                    saveToStorage();
+                    clearAdmissionForm();
+                    refreshAllViews();
+                    handleDashboardSearch();
+                    closeMasterDeleteModal();
+                    showAlert('Deleted', `Patient ID ${removed.id} (${removed.name}) ka record successfully delete kar diya gaya hai.`, 'bg-red-700');
+                } else {
+                    closeMasterDeleteModal();
+                }
+            } else if (pendingDeleteAction.type === 'DELETE_USER') {
+                const uId = pendingDeleteAction.userId;
+                const idx = appUsers.findIndex(u => u.id === uId);
+                if (idx >= 0) {
+                    const removedUser = appUsers[idx];
+                    appUsers.splice(idx, 1);
+                    saveUsersToStorage();
+                    renderUsersTable();
+                    closeMasterDeleteModal();
+                    showAlert('User Deleted', `User "${removedUser.fullName}" (ID: ${removedUser.loginId}) ko delete kar diya gaya hai.`, 'bg-red-700');
+                } else {
+                    closeMasterDeleteModal();
+                }
+            } else if (pendingDeleteAction.type === 'RESET_ALL') {
+                closeMasterDeleteModal();
+                executeResetDatabase();
+                showAlert('Database Reset', 'Master Word verified. Database reset karke sample records restore kar diye gaye hain.', 'bg-red-700');
+            }
+        }
+
+        function executeResetDatabase() {
+            patients = JSON.parse(JSON.stringify(SAMPLE_PATIENTS));
+            saveToStorage();
+            clearAdmissionForm();
+            refreshAllViews();
+            closeAlertModal();
+        }
+
+        function openMovementHistoryModal(patientId) {
+            const p = patients.find(item => String(item.id) === String(patientId));
+            if (!p) return;
+
+            document.getElementById('mh-patient-header').innerHTML = `
+                <div class="flex justify-between"><span class="text-slate-500">Patient:</span><span class="font-extrabold text-teal-900">${p.id} — ${p.name}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Current Location:</span><span class="font-bold text-slate-800">${p.ward} • ${p.locType} #${formatBedNo(p.bedNo)} (${p.status})</span></div>
+            `;
+
+            const hist = Array.isArray(p.movementHistory) ? p.movementHistory : [];
+            const listEl = document.getElementById('mh-timeline-list');
+            if (hist.length === 0) {
+                listEl.innerHTML = '<p class="text-xs text-slate-400 italic text-center py-4">No movement history found.</p>';
+            } else {
+                listEl.innerHTML = hist.slice().reverse().map(h => {
+                    const badgeColor = h.action === 'Discharged'
+                        ? 'bg-amber-100 text-amber-800'
+                        : h.action === 'Transferred'
+                            ? 'bg-blue-100 text-blue-800'
+                            : 'bg-teal-100 text-teal-800';
+                    return `
+                        <div class="rounded-xl p-3 border border-slate-200 bg-slate-50 space-y-1">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${badgeColor}">${h.action}</span>
+                                <span class="text-[11px] text-slate-400">${h.timestamp || ''}</span>
+                            </div>
+                            <div class="text-xs font-semibold text-slate-800">${h.details}</div>
+                            <div class="text-xs text-teal-800 font-bold"><i class="fa-solid fa-user-pen mr-1"></i> Done By: ${h.byUser || 'System'}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const modal = document.getElementById('modal-movement-history');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeMovementHistoryModal() {
+            const modal = document.getElementById('modal-movement-history');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==================== CUSTOM ALERT MODAL ====================
+        function showAlert(title, message, headerBgClass = 'bg-slate-800') {
+            const modal = document.getElementById('modal-alert');
+            document.getElementById('alert-modal-header').className = `${headerBgClass} text-white px-5 py-3 flex items-center justify-between`;
+            document.getElementById('alert-modal-title').textContent = title;
+            document.getElementById('alert-modal-msg').textContent = message;
+            document.getElementById('alert-modal-actions').innerHTML = `
+                <button onclick="closeAlertModal()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm transition">OK</button>
+            `;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAlertModal() {
+            const modal = document.getElementById('modal-alert');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    </script>
+</body>
+</html>

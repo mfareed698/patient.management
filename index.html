@@ -134,6 +134,11 @@
 
             <!-- Action Controls -->
             <div class="flex items-center gap-2 order-2 sm:order-3">
+                <!-- Cloud Sync Indicator -->
+                <div id="cloud-sync-badge" title="Cloud Backup & Live Sync Status" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-teal-950/70 border border-emerald-400/40 text-[11px] font-bold text-emerald-300">
+                    <i id="cloud-sync-icon" class="fa-solid fa-cloud-arrow-up"></i>
+                    <span id="cloud-sync-text">Cloud Ready</span>
+                </div>
                 <div id="logged-user-badge" class="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-950/60 border border-teal-600/50 text-xs font-bold text-emerald-200">
                     <i class="fa-solid fa-user-check"></i>
                     <span id="logged-user-label">Master</span>
@@ -910,6 +915,89 @@
     </div>
 
     <script>
+        // ==================== CLOUD DATABASE CONFIGURATION (FIREBASE REALTIME DB) ====================
+        const FIREBASE_DB_URL = 'https://patient-management-5ac03-default-rtdb.asia-southeast1.firebasedatabase.app';
+
+        function isCloudConfigured() {
+            return FIREBASE_DB_URL && !FIREBASE_DB_URL.includes('YOUR-PROJECT-ID');
+        }
+
+        function setCloudSyncStatus(state, label) {
+            const icon = document.getElementById('cloud-sync-icon');
+            const text = document.getElementById('cloud-sync-text');
+            if (!icon || !text) return;
+            text.textContent = label;
+            if (state === 'syncing') {
+                icon.className = 'fa-solid fa-arrows-rotate fa-spin text-amber-300';
+            } else if (state === 'synced') {
+                icon.className = 'fa-solid fa-cloud-check text-emerald-300';
+            } else if (state === 'offline') {
+                icon.className = 'fa-solid fa-triangle-exclamation text-red-300';
+            } else {
+                icon.className = 'fa-solid fa-cloud text-teal-200';
+            }
+        }
+
+        async function pushAllStateToCloud() {
+            if (!isCloudConfigured()) {
+                setCloudSyncStatus('local', 'Local Mode');
+                return;
+            }
+            setCloudSyncStatus('syncing', 'Backing up...');
+            try {
+                const payload = {
+                    patients: patients,
+                    users: appUsers,
+                    masterPassword: getMasterPassword(),
+                    lastUpdatedAt: new Date().toISOString()
+                };
+                const res = await fetch(`${FIREBASE_DB_URL}/wardSystemState.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error('Cloud write failed');
+                setCloudSyncStatus('synced', 'Cloud Backed Up');
+            } catch (err) {
+                setCloudSyncStatus('offline', 'Offline Backup');
+            }
+        }
+
+        async function pullAllStateFromCloud(silent = true) {
+            if (!isCloudConfigured()) {
+                setCloudSyncStatus('local', 'Local Mode');
+                return false;
+            }
+            if (!silent) setCloudSyncStatus('syncing', 'Syncing...');
+            try {
+                const res = await fetch(`${FIREBASE_DB_URL}/wardSystemState.json`);
+                if (!res.ok) throw new Error('Cloud read failed');
+                const data = await res.json();
+                if (data) {
+                    if (Array.isArray(data.patients)) {
+                        patients = data.patients;
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(patients));
+                    }
+                    if (Array.isArray(data.users)) {
+                        appUsers = data.users;
+                        localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(appUsers));
+                    }
+                    if (data.masterPassword) {
+                        localStorage.setItem(MASTER_PW_STORAGE_KEY, data.masterPassword);
+                    }
+                    refreshAllViews();
+                    if (isMasterUser()) renderUsersTable();
+                } else {
+                    await pushAllStateToCloud();
+                }
+                setCloudSyncStatus('synced', 'Cloud Live');
+                return true;
+            } catch (err) {
+                setCloudSyncStatus('offline', 'Offline Mode');
+                return false;
+            }
+        }
+
         // ==================== CONFIGURATION & STATE ====================
         const STORAGE_KEY = 'ward_patient_db_v1';
         // Master Bed/Room Inventory matching Ward | Location Type | Bed / Room No.
@@ -1125,6 +1213,7 @@
 
         function setMasterPassword(newPw) {
             localStorage.setItem(MASTER_PW_STORAGE_KEY, newPw);
+            pushAllStateToCloud();
         }
 
         function getCurrentActorLabel() {
@@ -1150,6 +1239,7 @@
         function saveUsersToStorage() {
             try {
                 localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(appUsers));
+                pushAllStateToCloud();
             } catch (e) {
                 showAlert('Storage Error', 'Unable to save users: ' + e.message, 'bg-red-700');
             }
@@ -1171,7 +1261,8 @@
             }
         }
 
-        function handleAppLogin() {
+        async function handleAppLogin() {
+            await pullAllStateFromCloud(true);
             loadUsersFromStorage();
             const enteredId = document.getElementById('login-userid').value.trim();
             const enteredPw = document.getElementById('login-password').value.trim();
@@ -1494,14 +1585,21 @@
             tbody.innerHTML = masterRow + staffRows;
         }
 
-        // ==================== INITIALIZATION ====================
-        window.onload = function () {
+        // ==================== INITIALIZATION & AUTO LIVE SYNC ====================
+        window.onload = async function () {
             checkInitialAuth();
             loadFromStorage();
             populateWardSelect('f-ward');
             populateWardSelect('tr-ward');
             clearAdmissionForm();
             refreshAllViews();
+            await pullAllStateFromCloud(false);
+
+            setInterval(() => {
+                if (currentSessionUser) {
+                    pullAllStateFromCloud(true);
+                }
+            }, 4000);
         };
 
         document.addEventListener('keydown', function (e) {
@@ -1534,6 +1632,7 @@
         function saveToStorage() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(patients));
+                pushAllStateToCloud();
             } catch (err) {
                 showAlert('Storage Error', 'Unable to save data to local storage: ' + err.message, 'bg-red-700');
             }

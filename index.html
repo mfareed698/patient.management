@@ -46,7 +46,7 @@
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col selection:bg-teal-600 selection:text-white">
 
     <!-- ==================== LOGIN GATE SCREEN ==================== -->
-    <div id="login-gate" class="fixed inset-0 z-[100] flex items-center justify-center bg-gradient-to-br from-teal-950 via-teal-900 to-emerald-950 p-4">
+    <div id="login-gate" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-gradient-to-br from-teal-950 via-teal-900 to-emerald-950 p-4">
         <div class="animate-pop w-full max-w-md rounded-3xl bg-white text-slate-800 shadow-2xl border border-teal-200/30 overflow-hidden">
             <div class="bg-gradient-to-r from-teal-900 to-emerald-800 text-white px-6 py-6 text-center">
                 <div class="w-14 h-14 mx-auto rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center border border-white/25 shadow-inner mb-3">
@@ -89,16 +89,22 @@
                     <span id="login-error-text">Galat Login ID ya Password! Kripya sahi details dalein.</span>
                 </div>
 
-                <button type="submit" class="w-full py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
-                    <i class="fa-solid fa-right-to-bracket"></i>
-                    <span>Login to System</span>
-                </button>
+                <div class="space-y-2.5 pt-1">
+                    <button type="submit" class="w-full py-3.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span>Login to System</span>
+                    </button>
+                    <button type="button" onclick="enterViewerMode()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs border border-slate-300 transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-eye text-teal-700"></i>
+                        <span>लाइव वार्ड व्यू पर वापस जाएँ (बिना पासवर्ड)</span>
+                    </button>
+                </div>
             </form>
         </div>
     </div>
 
-    <!-- Protected App Wrapper (Hidden until Login) -->
-    <div id="app-protected-wrapper" class="hidden min-h-screen flex flex-col">
+    <!-- Main App Wrapper (Opens directly in Live Ward Viewer Mode without login) -->
+    <div id="app-protected-wrapper" class="min-h-screen flex flex-col">
 
     <!-- Top Application Header -->
     <header class="top-navbar bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-800 text-white shadow-lg sticky top-0 z-30 transition-all">
@@ -109,8 +115,8 @@
                     <i class="fa-solid fa-hospital-user text-xl text-emerald-300"></i>
                 </div>
                 <div>
-                    <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">Ward & Patient Management System</h1>
-                    <p class="text-xs text-teal-200 hidden sm:block">Auto-ID • Live Bed Tracker • software created by Fareed Barkati(Manager)</p>
+                    <h1 id="app-main-title" class="text-base sm:text-lg font-bold tracking-tight leading-tight">वार्ड एवं मरीज़ प्रबंधन प्रणाली</h1>
+                    <p id="app-sub-title" class="text-xs text-teal-200 hidden sm:block">लाइव बेड ट्रैकर • software created by Fareed Barkati(Manager)</p>
                 </div>
             </div>
 
@@ -118,13 +124,13 @@
             <nav class="flex items-center bg-teal-950/50 p-1 rounded-xl border border-teal-700/60 order-3 sm:order-2 w-full sm:w-auto justify-around sm:justify-start">
                 <button id="tab-dashboard" onclick="switchTab('dashboard')" class="nav-btn flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-white text-teal-900 shadow">
                     <i class="fa-solid fa-chart-pie"></i>
-                    <span>Dashboard</span>
+                    <span id="nav-dashboard-label">डैशबोर्ड</span>
                 </button>
-                <button id="tab-form" onclick="switchTab('form')" class="nav-btn flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-teal-100 hover:bg-white/10">
+                <button id="tab-form" onclick="switchTab('form')" class="nav-btn hidden flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-teal-100 hover:bg-white/10">
                     <i class="fa-solid fa-file-medical"></i>
                     <span>Admission Form</span>
                 </button>
-                <button id="tab-database" onclick="switchTab('database')" class="nav-btn flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-teal-100 hover:bg-white/10">
+                <button id="tab-database" onclick="switchTab('database')" class="nav-btn hidden flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-teal-100 hover:bg-white/10">
                     <i class="fa-solid fa-database"></i>
                     <span>Patient Database</span>
                 </button>
@@ -136,33 +142,37 @@
 
             <!-- Action Controls -->
             <div class="flex items-center gap-2 order-2 sm:order-3">
-                <!-- Cloud Sync Indicator -->
-                <div id="cloud-sync-badge" title="Cloud Backup & Live Sync Status" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-teal-950/70 border border-emerald-400/40 text-[11px] font-bold text-emerald-300">
+                <!-- Cloud Sync Indicator (Click to Sync Now) -->
+                <div id="cloud-sync-badge" onclick="pullAllStateFromCloud(false)" title="लाइव क्लाउड डेटा सिंक करें" class="cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-teal-950/70 hover:bg-teal-950 border border-emerald-400/40 text-[11px] font-bold text-emerald-300 transition">
                     <i id="cloud-sync-icon" class="fa-solid fa-cloud-arrow-up"></i>
-                    <span id="cloud-sync-text">Cloud Ready</span>
+                    <span id="cloud-sync-text">क्लाउड तैयार</span>
                 </div>
-                <div id="logged-user-badge" onclick="openChangePasswordModal()" title="Click to Edit Profile Photo / Password" class="cursor-pointer hidden xl:flex items-center gap-2 px-2.5 py-1 rounded-xl bg-teal-950/60 hover:bg-teal-950/90 border border-teal-600/50 text-xs font-bold text-emerald-200 transition">
+                <div id="logged-user-badge" onclick="handleUserBadgeClick()" title="यूज़र स्थिति" class="cursor-pointer flex items-center gap-2 px-2.5 py-1 rounded-xl bg-teal-950/60 hover:bg-teal-950/90 border border-teal-600/50 text-xs font-bold text-emerald-200 transition">
                     <img id="logged-user-avatar" src="" alt="Profile" class="hidden w-6 h-6 rounded-full object-cover border border-emerald-300/70">
-                    <i id="logged-user-fallback-icon" class="fa-solid fa-user-check"></i>
-                    <span id="logged-user-label">Master</span>
+                    <i id="logged-user-fallback-icon" class="fa-solid fa-eye"></i>
+                    <span id="logged-user-label">लाइव व्यूअर</span>
                 </div>
-                <button onclick="openNewAdmissionForm()" title="New Admission (+1 Auto ID)" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm shadow transition flex items-center gap-1.5">
+                <button id="btn-new-admission" onclick="openNewAdmissionForm()" title="New Admission (+1 Auto ID)" class="hidden px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm shadow transition flex items-center gap-1.5">
                     <i class="fa-solid fa-plus"></i>
                     <span class="hidden md:inline">New Admission</span>
                 </button>
-                <button onclick="exportToCSV()" title="Download Excel (CSV) Backup" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 transition text-xs sm:text-sm flex items-center gap-1.5">
+                <button id="btn-export-csv" onclick="exportToCSV()" title="Download Excel (CSV) Backup" class="hidden p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 transition text-xs sm:text-sm flex items-center gap-1.5">
                     <i class="fa-solid fa-file-excel text-emerald-300"></i>
                     <span class="hidden lg:inline">Export CSV</span>
                 </button>
-                <button id="btn-app-mode" onclick="toggleAppMode()" title="Toggle Full-Screen App Mode" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 transition text-xs sm:text-sm flex items-center gap-1.5">
+                <button id="btn-app-mode" onclick="toggleAppMode()" title="फुल-स्क्रीन मोड" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 transition text-xs sm:text-sm flex items-center gap-1.5">
                     <i id="icon-app-mode" class="fa-solid fa-expand"></i>
-                    <span class="hidden lg:inline">App Mode</span>
+                    <span id="app-mode-label" class="hidden lg:inline">फुल स्क्रीन</span>
                 </button>
-                <button id="btn-change-pw" onclick="openChangePasswordModal()" title="Profile Photo & Modify Password" class="p-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/30 transition text-xs sm:text-sm flex items-center gap-1.5">
+                <button id="btn-change-pw" onclick="openChangePasswordModal()" title="Profile Photo & Modify Password" class="hidden p-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/30 transition text-xs sm:text-sm flex items-center gap-1.5">
                     <i class="fa-solid fa-id-card-clip"></i>
                     <span class="hidden lg:inline">Profile / Password</span>
                 </button>
-                <button onclick="logoutApp()" title="Lock / Logout System" class="p-2.5 rounded-xl bg-red-600/85 hover:bg-red-600 text-white border border-red-400/40 transition text-xs sm:text-sm flex items-center gap-1.5">
+                <button id="btn-staff-login" onclick="openLoginModal()" title="स्टाफ / एडमिन लॉगिन" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>स्टाफ लॉगिन</span>
+                </button>
+                <button id="btn-logout" onclick="logoutApp()" title="Logout to Live Viewer Mode" class="hidden p-2.5 rounded-xl bg-red-600/85 hover:bg-red-600 text-white border border-red-400/40 transition text-xs sm:text-sm flex items-center gap-1.5">
                     <i class="fa-solid fa-lock"></i>
                     <span class="hidden lg:inline">Logout</span>
                 </button>
@@ -175,11 +185,27 @@
 
         <!-- ==================== 1. DASHBOARD VIEW ==================== -->
         <section id="view-dashboard" class="space-y-6">
-            <!-- KPI Summary Cards -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
+            <!-- Viewer Mode Banner (Shown only when logged out / Live Viewer mode) -->
+            <div id="viewer-mode-banner" class="bg-teal-900/95 text-white rounded-2xl px-4 py-3 shadow-sm border border-teal-700 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+                    <span class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
+                        <i class="fa-solid fa-eye"></i>
+                    </span>
                     <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Records</p>
+                        <span class="font-extrabold text-emerald-300">लाइव वार्ड एवं बेड व्यू (केवल देखने के लिए):</span>
+                        <span class="text-teal-100 ml-1">आप बिना लॉगिन के सभी वार्डों और कमरों में भर्ती मरीज़ों की लाइव स्थिति देख सकते हैं। नई एंट्री या बदलाव के लिए स्टाफ लॉगिन करें।</span>
+                    </div>
+                </div>
+                <button onclick="openLoginModal()" class="px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs transition shrink-0">
+                    <i class="fa-solid fa-key mr-1"></i> स्टाफ / एडमिन लॉगिन
+                </button>
+            </div>
+
+            <!-- KPI Summary Cards -->
+            <div id="kpi-cards-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div id="kpi-card-total" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p id="kpi-total-label" class="text-xs font-semibold uppercase tracking-wider text-slate-400">कुल रिकॉर्ड</p>
                         <p id="kpi-total" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1">0</p>
                     </div>
                     <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center text-xl">
@@ -188,16 +214,16 @@
                 </div>
                 <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
                     <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-teal-600">Currently Admitted</p>
+                        <p id="kpi-admitted-label" class="text-xs font-semibold uppercase tracking-wider text-teal-600">वर्तमान में भर्ती मरीज़</p>
                         <p id="kpi-admitted" class="text-2xl sm:text-3xl font-extrabold text-teal-700 mt-1">0</p>
                     </div>
                     <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center text-xl">
                         <i class="fa-solid fa-bed-pulse"></i>
                     </div>
                 </div>
-                <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
+                <div id="kpi-card-discharged" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
                     <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-amber-600">Discharged</p>
+                        <p id="kpi-discharged-label" class="text-xs font-semibold uppercase tracking-wider text-amber-600">डिस्चार्ज हो चुके</p>
                         <p id="kpi-discharged" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</p>
                     </div>
                     <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
@@ -206,7 +232,7 @@
                 </div>
                 <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 flex items-center justify-between">
                     <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Available Beds</p>
+                        <p id="kpi-available-label" class="text-xs font-semibold uppercase tracking-wider text-emerald-600">उपलब्ध खाली बेड</p>
                         <p id="kpi-available" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</p>
                     </div>
                     <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
@@ -219,35 +245,35 @@
             <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
                 <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
                     <div class="flex-1">
-                        <label for="dash-search-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                            <i class="fa-solid fa-magnifying-glass text-teal-600 mr-1"></i> Quick Patient Search (ID ya Name likhein — Dashboard H8)
+                        <label id="dash-search-label" for="dash-search-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                            <i class="fa-solid fa-magnifying-glass text-teal-600 mr-1"></i> मरीज़ खोजें (आईडी या नाम लिखें)
                         </label>
                         <div class="flex flex-wrap sm:flex-nowrap gap-2">
-                            <input type="text" id="dash-search-input" oninput="handleDashboardSearch()" placeholder="Jaise: 202701 ya FAREED..."
+                            <input type="text" id="dash-search-input" oninput="handleDashboardSearch()" placeholder="जैसे: 202701 या मरीज़ का नाम..."
                                 class="w-full sm:flex-1 px-4 py-3 rounded-xl border border-slate-300 bg-amber-50/40 focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none text-sm font-medium transition">
                             
-                            <button onclick="triggerLoadFromDashboard()" title="Load Patient Details into Form" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                            <button id="btn-dash-load" onclick="triggerLoadFromDashboard()" title="Load Patient Details into Form" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap">
                                 <i class="fa-solid fa-folder-open"></i>
                                 <span>Load Details</span>
                             </button>
 
-                            <button onclick="triggerTransferFromDashboard()" title="Quick Ward / Bed Transfer" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                            <button id="btn-dash-transfer" onclick="triggerTransferFromDashboard()" title="Quick Ward / Bed Transfer" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap">
                                 <i class="fa-solid fa-right-left"></i>
                                 <span>Transfer</span>
                             </button>
 
-                            <button onclick="triggerDischargeFromDashboard()" title="Quick Discharge Patient" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                            <button id="btn-dash-discharge" onclick="triggerDischargeFromDashboard()" title="Quick Discharge Patient" class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center justify-center gap-1.5 whitespace-nowrap">
                                 <i class="fa-solid fa-person-walking-arrow-right"></i>
                                 <span>Discharge</span>
                             </button>
                         </div>
                     </div>
 
-                    <!-- Matched Result Box (Matches Dashboard!H11) -->
+                    <!-- Matched Result Box -->
                     <div class="lg:w-80 bg-slate-50 rounded-xl p-3.5 border border-slate-200">
-                        <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Matched Result (H11)</span>
+                        <span id="dash-h11-label" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">खोज परिणाम</span>
                         <div id="dash-h11-box" class="mt-1 text-sm font-bold text-slate-700 truncate">
-                            No active search
+                            कोई सक्रिय खोज नहीं
                         </div>
                     </div>
                 </div>
@@ -257,15 +283,15 @@
             <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                     <div>
-                        <h2 class="text-base sm:text-lg font-bold text-slate-800">Live Ward & Bed Status Map</h2>
-                        <p class="text-xs text-slate-500">Click an available green card to start a new admission • Click an occupied red card to view or load patient details</p>
+                        <h2 id="bed-map-title" class="text-base sm:text-lg font-bold text-slate-800">लाइव वार्ड एवं बेड स्थिति मानचित्र</h2>
+                        <p id="bed-map-subtitle" class="text-xs text-slate-500">भर्ती मरीज़ का विवरण देखने के लिए किसी भी लाल कार्ड पर क्लिक करें (केवल देखने के लिए)</p>
                     </div>
                     <div class="flex items-center gap-4 text-xs font-semibold">
                         <span class="flex items-center gap-1.5 text-emerald-700">
-                            <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Available
+                            <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> <span id="legend-avail-text">उपलब्ध (खाली)</span>
                         </span>
                         <span class="flex items-center gap-1.5 text-red-700">
-                            <span class="w-3 h-3 rounded-full bg-red-600 inline-block"></span> Occupied
+                            <span class="w-3 h-3 rounded-full bg-red-600 inline-block"></span> <span id="legend-occ-text">भरा हुआ (भर्ती)</span>
                         </span>
                     </div>
                 </div>
@@ -453,7 +479,7 @@
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
                     <div>
                         <h2 class="text-base sm:text-lg font-bold text-slate-800">Patient Database</h2>
-                        <p class="text-xs text-slate-500">Click any Patient ID to preview details and load into the Admission Form</p>
+                        <p class="text-xs text-slate-500">Click any Patient ID to preview details and load into the Admission Form • Use Delete button to remove a record manually</p>
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2">
@@ -471,9 +497,9 @@
                             <option value="Discharged">Discharged Only</option>
                         </select>
 
-                        <!-- Reset Sample Data -->
-                        <button onclick="confirmResetDatabase()" title="Reset Sample Records" class="px-3 py-2 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold transition">
-                            <i class="fa-solid fa-trash-can-arrow-up mr-1"></i> Reset Sample
+                        <!-- Sync Now Button -->
+                        <button onclick="pullAllStateFromCloud(false)" title="Fetch Latest Data from Firebase Cloud" class="px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold transition">
+                            <i class="fa-solid fa-arrows-rotate mr-1"></i> Sync Cloud
                         </button>
                     </div>
                 </div>
@@ -502,7 +528,7 @@
         </section>
 
 
-        <!-- ==================== 4. USER MANAGEMENT VIEW (MASTER ONLY) ==================== -->
+        <!-- ==================== 4. USER MANAGEMENT VIEW (MASTER & SUPERVISOR) ==================== -->
         <section id="view-users" class="hidden space-y-6">
             <!-- Create New Staff User Card -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
@@ -512,12 +538,12 @@
                             <i class="fa-solid fa-user-plus"></i>
                         </div>
                         <div>
-                            <h2 class="text-base sm:text-lg font-bold">User Management (Master Admin Only)</h2>
-                            <p class="text-xs text-slate-300">Create Staff Login IDs • Toggle Active / Inactive • Delete Users</p>
+                            <h2 class="text-base sm:text-lg font-bold">User Management (Master & Supervisor)</h2>
+                            <p class="text-xs text-slate-300">Create Staff Login IDs • Toggle Active / Inactive • Reset / Delete Users</p>
                         </div>
                     </div>
-                    <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-extrabold">
-                        <i class="fa-solid fa-crown mr-1"></i> Master: Fareed1
+                    <span id="user-mgmt-role-badge" class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-extrabold">
+                        <i class="fa-solid fa-crown mr-1"></i> Admin Access
                     </span>
                 </div>
 
@@ -629,6 +655,31 @@
 
     <!-- Hidden File Input for Row Photo Upload/Change -->
     <input type="file" id="row-photo-file-input" accept="image/*" onchange="handleRowPhotoFileSelected(event)" class="hidden">
+
+    <!-- ==================== VIEWER BED DETAILS MODAL (READ-ONLY IN HINDI) ==================== -->
+    <div id="modal-viewer-bed" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4">
+        <div class="animate-pop w-full max-w-md rounded-2xl bg-white text-slate-800 shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-teal-900 text-white px-5 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2 font-bold text-sm">
+                    <i class="fa-solid fa-bed-pulse text-emerald-300"></i>
+                    <span>वार्ड / कमरा मरीज़ विवरण (केवल देखने के लिए)</span>
+                </div>
+                <button onclick="closeViewerBedModal()" class="text-teal-200 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div id="viewer-bed-modal-body" class="text-sm space-y-2">
+                    <!-- Dynamic Read-Only Patient Details in Hindi -->
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-100">
+                    <button onclick="closeViewerBedModal()" class="px-5 py-2 rounded-xl bg-teal-800 hover:bg-teal-900 text-white font-bold text-sm transition">
+                        बंद करें
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- ==================== QUICK TRANSFER MODAL ==================== -->
     <div id="modal-quick-transfer" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4">
@@ -970,6 +1021,24 @@
     <script>
         // ==================== CLOUD DATABASE CONFIGURATION (FIREBASE REALTIME DB) ====================
         const FIREBASE_DB_URL = 'https://patient-management-5ac03-default-rtdb.asia-southeast1.firebasedatabase.app';
+        const LOCAL_MODIFIED_TS_KEY = 'ward_last_modified_ts_v2';
+        let isInitialCloudSyncDone = false;
+        let isSyncBusy = false;
+        let localLastModified = Number(localStorage.getItem(LOCAL_MODIFIED_TS_KEY) || 0);
+
+        // Convert Firebase array OR object map ({"0": {...}, "1": {...}}) safely into a clean array
+        function normalizeList(val) {
+            if (Array.isArray(val)) {
+                return val.filter(item => item !== null && item !== undefined);
+            }
+            if (val && typeof val === 'object') {
+                return Object.keys(val)
+                    .sort((a, b) => Number(a) - Number(b))
+                    .map(k => val[k])
+                    .filter(item => item !== null && item !== undefined);
+            }
+            return [];
+        }
 
         function isCloudConfigured() {
             return FIREBASE_DB_URL && !FIREBASE_DB_URL.includes('YOUR-PROJECT-ID');
@@ -979,61 +1048,106 @@
             const icon = document.getElementById('cloud-sync-icon');
             const text = document.getElementById('cloud-sync-text');
             if (!icon || !text) return;
-            text.textContent = label;
+            const viewer = isViewerMode();
             if (state === 'syncing') {
                 icon.className = 'fa-solid fa-arrows-rotate fa-spin text-amber-300';
+                text.textContent = viewer ? 'सिंक हो रहा है...' : label;
             } else if (state === 'synced') {
                 icon.className = 'fa-solid fa-cloud-check text-emerald-300';
+                text.textContent = viewer ? 'क्लाउड लाइव' : label;
             } else if (state === 'offline') {
                 icon.className = 'fa-solid fa-triangle-exclamation text-red-300';
+                text.textContent = viewer ? 'ऑफ़लाइन मोड' : label;
             } else {
                 icon.className = 'fa-solid fa-cloud text-teal-200';
+                text.textContent = viewer ? 'लोकल मोड' : label;
             }
         }
 
-        async function pushAllStateToCloud() {
+        function markLocalDataModified() {
+            const nowTs = Date.now();
+            localLastModified = nowTs;
+            localStorage.setItem(LOCAL_MODIFIED_TS_KEY, String(nowTs));
+            return nowTs;
+        }
+
+        async function pushAllStateToCloud(forcePush = false) {
             if (!isCloudConfigured()) {
                 setCloudSyncStatus('local', 'Local Mode');
-                return;
+                return false;
             }
-            setCloudSyncStatus('syncing', 'Backing up...');
+            if (!isInitialCloudSyncDone && !forcePush) {
+                return false;
+            }
+
+            isSyncBusy = true;
+            setCloudSyncStatus('syncing', 'Saving to Cloud...');
             try {
+                const nowTs = localLastModified > 0 ? localLastModified : markLocalDataModified();
                 const payload = {
-                    patients: patients,
-                    users: appUsers,
+                    patients: normalizeList(patients),
+                    users: normalizeList(appUsers),
                     masterPassword: getMasterPassword(),
                     masterProfile: getMasterProfile(),
-                    lastUpdatedAt: new Date().toISOString()
+                    lastUpdatedAt: new Date(nowTs).toISOString(),
+                    lastUpdatedTs: nowTs
                 };
                 const res = await fetch(`${FIREBASE_DB_URL}/wardSystemState.json`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
-                if (!res.ok) throw new Error('Cloud write failed');
-                setCloudSyncStatus('synced', 'Cloud Backed Up');
+                if (!res.ok) {
+                    const errDetail = await res.text();
+                    throw new Error(`HTTP ${res.status}: ${errDetail}`);
+                }
+                setCloudSyncStatus('synced', 'Cloud Saved');
+                return true;
             } catch (err) {
+                console.error('Firebase Save Error:', err);
                 setCloudSyncStatus('offline', 'Offline Backup');
+                return false;
+            } finally {
+                isSyncBusy = false;
             }
         }
 
         async function pullAllStateFromCloud(silent = true) {
             if (!isCloudConfigured()) {
                 setCloudSyncStatus('local', 'Local Mode');
+                isInitialCloudSyncDone = true;
                 return false;
             }
+            if (isSyncBusy) return false;
+
+            isSyncBusy = true;
             if (!silent) setCloudSyncStatus('syncing', 'Syncing...');
             try {
-                const res = await fetch(`${FIREBASE_DB_URL}/wardSystemState.json`);
-                if (!res.ok) throw new Error('Cloud read failed');
+                const res = await fetch(`${FIREBASE_DB_URL}/wardSystemState.json?t=${Date.now()}`, {
+                    cache: 'no-store'
+                });
+                if (!res.ok) throw new Error('Cloud read failed: ' + res.status);
                 const data = await res.json();
-                if (data) {
-                    if (Array.isArray(data.patients)) {
-                        patients = data.patients;
+                isInitialCloudSyncDone = true;
+
+                if (data && typeof data === 'object') {
+                    const cloudTs = Number(data.lastUpdatedTs || 0);
+                    const cloudPatients = normalizeList(data.patients);
+                    const cloudUsers = normalizeList(data.users);
+
+                    // Only push local to cloud if user actually saved on THIS device after cloud's timestamp AND local has patients
+                    if (localLastModified > cloudTs && cloudTs > 0 && Array.isArray(patients) && patients.length > 0) {
+                        isSyncBusy = false;
+                        await pushAllStateToCloud(true);
+                        return true;
+                    }
+
+                    if (data.patients !== undefined) {
+                        patients = cloudPatients;
                         localStorage.setItem(STORAGE_KEY, JSON.stringify(patients));
                     }
-                    if (Array.isArray(data.users)) {
-                        appUsers = data.users;
+                    if (data.users !== undefined) {
+                        appUsers = cloudUsers;
                         localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(appUsers));
                     }
                     if (data.masterPassword) {
@@ -1042,23 +1156,36 @@
                     if (data.masterProfile && typeof data.masterProfile === 'object') {
                         localStorage.setItem(MASTER_PROFILE_STORAGE_KEY, JSON.stringify(data.masterProfile));
                     }
+                    if (cloudTs > 0) {
+                        localLastModified = cloudTs;
+                        localStorage.setItem(LOCAL_MODIFIED_TS_KEY, String(cloudTs));
+                    }
+
                     refreshAllViews();
                     populateLoginUserDropdown();
                     updateHeaderUserBadgeUI();
-                    if (isMasterUser()) renderUsersTable();
+                    if (canManageUsers()) renderUsersTable();
                 } else {
-                    await pushAllStateToCloud();
+                    // Cloud is empty: do NOT inject sample patients automatically; keep real patients array
+                    markLocalDataModified();
+                    isSyncBusy = false;
+                    await pushAllStateToCloud(true);
+                    return true;
                 }
                 setCloudSyncStatus('synced', 'Cloud Live');
                 return true;
             } catch (err) {
+                console.error('Firebase Pull Error:', err);
+                isInitialCloudSyncDone = true;
                 setCloudSyncStatus('offline', 'Offline Mode');
                 return false;
+            } finally {
+                isSyncBusy = false;
             }
         }
 
         // ==================== CONFIGURATION & STATE ====================
-        const STORAGE_KEY = 'ward_patient_db_v1';
+        const STORAGE_KEY = 'ward_patient_db_v2';
         const BED_MASTER = [
             { ward: 'Emergency Ward', locType: 'Bed', bedNo: '01' },
             { ward: 'Emergency Ward', locType: 'Bed', bedNo: '02' },
@@ -1089,6 +1216,187 @@
             { ward: 'Gen-Ward', locType: 'Bed', bedNo: '04' },
             { ward: 'Gen-Ward', locType: 'Bed', bedNo: '05' }
         ];
+
+        // Hindi Translations for View-Only Mode
+        const WARD_HINDI_MAP = {
+            'Emergency Ward': 'इमरजेंसी वार्ड',
+            'ICU Ward': 'आईसीयू (ICU) वार्ड',
+            'HDU Ward': 'एचडीयू (HDU) वार्ड',
+            'Gen-Ward': 'जनरल वार्ड'
+        };
+
+        const LOCTYPE_HINDI_MAP = {
+            'Bed': 'बेड',
+            'Private Room': 'प्राइवेट रूम'
+        };
+
+        const GENDER_HINDI_MAP = {
+            'Male': 'पुरुष',
+            'Female': 'महिला',
+            'Other': 'अन्य'
+        };
+
+        function translateWardForView(ward) {
+            if (!isViewerMode()) return ward;
+            return WARD_HINDI_MAP[ward] || ward;
+        }
+
+        function translateLocTypeForView(locType) {
+            if (!isViewerMode()) return locType;
+            return LOCTYPE_HINDI_MAP[locType] || locType;
+        }
+
+        // English to Hindi (Devanagari) Transliteration for Patient Names & Text in View-Only Mode
+        const COMMON_HINDI_WORDS = {
+            'fareed': 'फरीद', 'farid': 'फरीद', 'ahmed': 'अहमद', 'ahmad': 'अहमद',
+            'sunita': 'सुनीता', 'devi': 'देवी', 'mohd': 'मोहम्मद', 'mohammad': 'मोहम्मद',
+            'barkati': 'बरकाती', 'khan': 'खान', 'kumar': 'कुमार', 'kumari': 'कुमारी',
+            'sharma': 'शर्मा', 'verma': 'वर्मा', 'singh': 'सिंह', 'yadav': 'यादव',
+            'gupta': 'गुप्ता', 'ansari': 'अंसारी', 'ali': 'अली', 'hasan': 'हसन',
+            'hussain': 'हुसैन', 'raju': 'राजू', 'rajesh': 'राजेश', 'ramesh': 'रमेश',
+            'suresh': 'सुरेश', 'mahesh': 'महेश', 'dinesh': 'दिनेश', 'mukesh': 'मुकेश',
+            'anil': 'अनिल', 'sunil': 'सुनील', 'sanjay': 'संजय', 'ajay': 'अजय',
+            'vijay': 'विजय', 'manoj': 'मनोज', 'vinod': 'विनोद', 'pramod': 'प्रमोद',
+            'deepak': 'दीपक', 'rahul': 'राहुल', 'rohit': 'रोहित', 'amit': 'अमित',
+            'sumit': 'सुमित', 'ankit': 'अंकित', 'mohit': 'मोहित', 'sachin': 'सचिन',
+            'sonu': 'सोनू', 'monu': 'मोनू', 'pappu': 'पप्पू', 'bablu': 'बबलू',
+            'guddu': 'गुड्डू', 'munna': 'मुन्ना', 'raja': 'राजा', 'rani': 'रानी',
+            'pooja': 'पूजा', 'neha': 'नेहा', 'priya': 'प्रिया', 'anjali': 'अंजलि',
+            'kavita': 'कविता', 'savita': 'सविता', 'babita': 'बबिता', 'geeta': 'गीता',
+            'seeta': 'सीता', 'sita': 'सीता', 'reeta': 'रीता', 'rita': 'रीता',
+            'meena': 'मीना', 'rekha': 'रेखा', 'asha': 'आशा', 'usha': 'ऊषा',
+            'kiran': 'किरण', 'jyoti': 'ज्योति', 'arti': 'आरती', 'aarti': 'आरती',
+            'sapna': 'सपना', 'komal': 'कोमल', 'sonam': 'सोनाम', 'poonam': 'पूनम',
+            'fatima': 'फातिमा', 'ayesha': 'आयशा', 'zainab': 'ज़ैनब', 'rukhsar': 'रुखसार',
+            'shabnam': 'शबनम', 'rubina': 'रुबीना', 'nasreen': 'नसरीन', 'parveen': 'परवीन',
+            'sultana': 'सुल्ताना', 'begum': 'बेगम', 'bano': 'बानो', 'khatoon': 'खातून',
+            'imran': 'इमरान', 'irfan': 'इमरान', 'salman': 'सलमान', 'amir': 'आमिर',
+            'shahrukh': 'शाहरुख', 'rizwan': 'रिज़वान', 'kamran': 'कामरान', 'adnan': 'अदनान',
+            'faizan': 'फैज़ान', 'arman': 'अरमान', 'rehan': 'रेहान', 'ayan': 'अयान',
+            'arsalan': 'अरसलान', 'danish': 'दानिश', 'javed': 'जावेद', 'tariq': 'तारिक',
+            'nadeem': 'नदीम', 'wasim': 'वसीम', 'vaseem': 'वसीम', 'naeem': 'नईम',
+            'saleem': 'सलीम', 'salim': 'सलीम', 'kareem': 'करीम', 'karim': 'करीम',
+            'raheem': 'रहीम', 'rahim': 'रहीम', 'aslam': 'असलम', 'akram': 'अकरम',
+            'ashraf': 'अशरफ', 'arshad': 'अरशद', 'irshad': 'इरशाद', 'shakil': 'शकील',
+            'wakeel': 'वकील', 'raees': 'रईस', 'anees': 'अनीस', 'nafees': 'नफीस',
+            'shafeeq': 'शफीक', 'rafeeq': 'रफीक', 'farooq': 'फारूक', 'haroon': 'हारून',
+            'usman': 'उस्मान', 'umar': 'उमर', 'bilal': 'बिलाल', 'hamza': 'हमज़ा',
+            'zaid': 'ज़ैद', 'saif': 'सैफ', 'kaif': 'कैफ', 'shoaib': 'शोएब',
+            'sohail': 'सोहेल', 'juned': 'जुनैद', 'junaid': 'जुनैद', 'zubair': 'ज़ुबैर',
+            'viral': 'वायरल', 'fever': 'बुखार', 'dehydration': 'डिहाइड्रेशन',
+            'post-op': 'ऑपरेशन के बाद', 'recovery': 'रिकवरी', 'stable': 'स्थिर',
+            'condition': 'स्थिति', 'pain': 'दर्द', 'stomach': 'पेट', 'chest': 'छाती',
+            'headache': 'सिरदर्द', 'infection': 'संक्रमण', 'fracture': 'फ्रैक्चर',
+            'surgery': 'सर्जरी', 'delivery': 'डिलीवरी', 'normal': 'सामान्य',
+            'yrs': 'वर्ष', 'yr': 'वर्ष', 'years': 'वर्ष', 'year': 'वर्ष',
+            'months': 'माह', 'month': 'माह', 'days': 'दिन', 'day': 'दिन'
+        };
+
+        function transliterateWordToHindi(word) {
+            if (!word) return '';
+            // If already contains Devanagari characters, return as is
+            if (/[\u0900-\u097F]/.test(word)) return word;
+            const cleanLower = word.toLowerCase().replace(/[^a-z0-9-]/g, '');
+            if (!cleanLower) return word;
+            if (COMMON_HINDI_WORDS[cleanLower]) {
+                return COMMON_HINDI_WORDS[cleanLower];
+            }
+            if (/^\d+$/.test(cleanLower)) return word;
+
+            let s = cleanLower;
+            // Phonetic digraph replacements
+            const digraphs = [
+                ['ksh', 'क्ष'], ['gya', 'ज्ञ'], ['tra', 'त्र'], ['shr', 'श्र'],
+                ['chh', 'छ'], ['ch', 'च'], ['sh', 'श'], ['th', 'थ'], ['dh', 'ध'],
+                ['ph', 'फ'], ['bh', 'भ'], ['gh', 'घ'], ['jh', 'झ'], ['kh', 'ख'],
+                ['ng', 'ंग'], ['ee', 'ी'], ['oo', 'ू'], ['ai', 'ै'], ['au', 'ौ'],
+                ['ou', 'ौ'], ['aa', 'ा']
+            ];
+
+            const consonants = {
+                'k': 'क', 'g': 'ग', 'c': 'क', 'j': 'ज', 't': 'त', 'd': 'द',
+                'n': 'न', 'p': 'प', 'f': 'फ', 'b': 'ब', 'm': 'म', 'y': 'य',
+                'r': 'र', 'l': 'ल', 'v': 'व', 'w': 'व', 's': 'स', 'h': 'ह',
+                'z': 'ज़', 'q': 'क', 'x': 'क्स'
+            };
+
+            const matras = {
+                'a': 'ा', 'i': 'ि', 'u': 'ु', 'e': 'े', 'o': 'ो',
+                'ा': 'ा', 'ी': 'ी', 'ू': 'ू', 'ै': 'ै', 'ौ': 'ौ'
+            };
+
+            const indepVowels = {
+                'a': 'अ', 'i': 'इ', 'u': 'उ', 'e': 'ए', 'o': 'ओ',
+                'ा': 'आ', 'ी': 'ई', 'ू': 'ऊ', 'ै': 'ऐ', 'ौ': 'औ'
+            };
+
+            // Tokenize into consonant/vowel units
+            let tokens = [];
+            let i = 0;
+            while (i < s.length) {
+                let matched = false;
+                for (let [dg, dev] of digraphs) {
+                    if (s.startsWith(dg, i)) {
+                        const isVowelDg = ['ee', 'oo', 'ai', 'au', 'ou', 'aa'].includes(dg);
+                        tokens.push({ type: isVowelDg ? 'V' : 'C', val: dev, raw: dg });
+                        i += dg.length;
+                        matched = true;
+                        break;
+                    }
+                }
+                if (matched) continue;
+                const ch = s[i];
+                if (consonants[ch]) {
+                    tokens.push({ type: 'C', val: consonants[ch], raw: ch });
+                } else if (matras[ch]) {
+                    tokens.push({ type: 'V', val: matras[ch], raw: ch });
+                } else {
+                    tokens.push({ type: 'O', val: ch, raw: ch });
+                }
+                i++;
+            }
+
+            let out = '';
+            for (let t = 0; t < tokens.length; t++) {
+                const cur = tokens[t];
+                const next = tokens[t + 1];
+                if (cur.type === 'V') {
+                    if (t === 0 || tokens[t - 1].type !== 'C') {
+                        out += indepVowels[cur.raw] || cur.val;
+                    }
+                } else if (cur.type === 'C') {
+                    out += cur.val;
+                    if (next && next.type === 'V') {
+                        if (next.raw === 'a') {
+                            // Inherent 'a' in middle/end vs long 'aa'
+                            if (t + 1 === tokens.length - 1) {
+                                out += 'ा';
+                            }
+                        } else {
+                            out += next.val;
+                        }
+                    } else if (next && next.type === 'C' && t > 0 && t < tokens.length - 2) {
+                        // Conjunct consonant if appropriate
+                    }
+                } else {
+                    out += cur.val;
+                }
+            }
+            return out || word;
+        }
+
+        function toHindiTextForView(text) {
+            if (!isViewerMode() || !text) return text || '';
+            return String(text)
+                .split(/(\s+)/)
+                .map(part => /\s+/.test(part) ? part : transliterateWordToHindi(part))
+                .join('');
+        }
+
+        function translateGenderForView(gender) {
+            if (!isViewerMode()) return gender;
+            return GENDER_HINDI_MAP[gender] || gender;
+        }
 
         function getUniqueWards() {
             const seen = new Set();
@@ -1122,57 +1430,6 @@
         let pendingLoadPatient = null;
         let activeTransferPatient = null;
         let activeDischargePatient = null;
-
-        const SAMPLE_PATIENTS = [
-            {
-                id: 202701,
-                name: 'FAREED AHMED',
-                age: '42 Yrs',
-                gender: 'Male',
-                phone: '9876543210',
-                address: 'Katra, UP',
-                diagnosis: 'Viral Fever & Dehydration',
-                ward: 'Gen-Ward',
-                locType: 'Bed',
-                bedNo: '01',
-                admitDate: '2026-12-07T10:30',
-                status: 'Admitted',
-                dischDate: '',
-                remarks: 'Under observation',
-                movementHistory: [
-                    {
-                        action: 'Admitted',
-                        details: 'Admitted to Gen-Ward • Bed #01',
-                        byUser: 'Mohd Fareed (Master)',
-                        timestamp: '2026-12-07 10:30'
-                    }
-                ]
-            },
-            {
-                id: 202702,
-                name: 'SUNITA DEVI',
-                age: '29 Yrs',
-                gender: 'Female',
-                phone: '9123456780',
-                address: 'Gonda, UP',
-                diagnosis: 'Post-Op Recovery',
-                ward: 'ICU Ward',
-                locType: 'Private Room',
-                bedNo: '01',
-                admitDate: '2026-12-08T09:15',
-                status: 'Admitted',
-                dischDate: '',
-                remarks: 'Stable condition',
-                movementHistory: [
-                    {
-                        action: 'Admitted',
-                        details: 'Admitted to ICU Ward • Private Room #01',
-                        byUser: 'Mohd Fareed (Master)',
-                        timestamp: '2026-12-08 09:15'
-                    }
-                ]
-            }
-        ];
 
         // ==================== CASCADING BED MASTER DROPDOWNS ====================
         function populateWardSelect(selectId, selectedWard = '') {
@@ -1255,7 +1512,7 @@
             checkTransferBedStatus();
         }
 
-        // ==================== MASTER & STAFF USER MANAGEMENT + LOGIN METRICS + PROFILE PHOTO ====================
+        // ==================== MASTER, SUPERVISOR, STAFF & AUTO LIVE VIEWER ====================
         const MASTER_LOGIN_ID = 'Fareed1';
         const MASTER_PW_STORAGE_KEY = 'ward_app_master_pw_v1';
         const MASTER_PROFILE_STORAGE_KEY = 'ward_app_master_profile_v1';
@@ -1266,6 +1523,22 @@
         let currentSessionUser = null;
         let pendingCreateUserPhoto = '';
         let pendingRowPhotoTarget = null;
+
+        function isViewerMode() {
+            return !currentSessionUser;
+        }
+
+        function isMasterUser() {
+            return Boolean(currentSessionUser && currentSessionUser.isMaster === true);
+        }
+
+        function isSupervisorUser() {
+            return Boolean(currentSessionUser && !currentSessionUser.isMaster && String(currentSessionUser.role || '').toLowerCase() === 'supervisor');
+        }
+
+        function canManageUsers() {
+            return isMasterUser() || isSupervisorUser();
+        }
 
         function getLocalDateKey() {
             const now = new Date();
@@ -1293,7 +1566,8 @@
 
         function saveMasterProfile(profileObj) {
             localStorage.setItem(MASTER_PROFILE_STORAGE_KEY, JSON.stringify(profileObj));
-            pushAllStateToCloud();
+            markLocalDataModified();
+            pushAllStateToCloud(true);
         }
 
         function getTodayLoginCountForRecord(record) {
@@ -1413,7 +1687,6 @@
             const file = event.target.files && event.target.files[0];
             if (!file) return;
             try {
-                // Purani pending photo memory se clear karke nayi <=50KB image set karein
                 pendingCreateUserPhoto = '';
                 pendingCreateUserPhoto = await compressImageFileToDataURL(file, 180, 0.75);
                 const imgEl = document.getElementById('u-photo-preview');
@@ -1462,6 +1735,14 @@
             const iconEl = document.getElementById('logged-user-fallback-icon');
             if (!avatarEl || !iconEl) return;
 
+            if (isViewerMode()) {
+                avatarEl.src = '';
+                avatarEl.classList.add('hidden');
+                iconEl.className = 'fa-solid fa-eye text-emerald-300';
+                iconEl.classList.remove('hidden');
+                return;
+            }
+
             const photo = getCurrentUserProfilePhoto();
             if (photo) {
                 avatarEl.src = photo;
@@ -1470,6 +1751,7 @@
             } else {
                 avatarEl.src = '';
                 avatarEl.classList.add('hidden');
+                iconEl.className = 'fa-solid fa-user-check';
                 iconEl.classList.remove('hidden');
             }
         }
@@ -1505,7 +1787,6 @@
                 const compressed = await compressImageFileToDataURL(file, 180, 0.75);
                 if (isMasterUser()) {
                     const mp = getMasterProfile();
-                    // Purani profile photo storage se remove/overwrite karke nayi photo save karein
                     delete mp.photo;
                     mp.photo = compressed;
                     saveMasterProfile(mp);
@@ -1521,7 +1802,7 @@
                 event.target.value = '';
                 refreshProfileModalPhotoUI();
                 updateHeaderUserBadgeUI();
-                if (isMasterUser()) renderUsersTable();
+                if (canManageUsers()) renderUsersTable();
                 const finalKb = (getDataUrlByteSize(compressed) / 1024).toFixed(1);
                 showAlert('Profile Photo Updated', `Nayi profile photo (${finalKb} KB) save ho gayi hai aur purani photo storage se remove kar di gayi hai.`, 'bg-teal-700');
             } catch (err) {
@@ -1549,12 +1830,15 @@
             }
             refreshProfileModalPhotoUI();
             updateHeaderUserBadgeUI();
-            if (isMasterUser()) renderUsersTable();
+            if (canManageUsers()) renderUsersTable();
         }
 
-        // Row-level Photo Upload / Change / Remove in User Management
         function triggerRowPhotoUpload(isMaster, userId = '') {
-            if (!isMasterUser()) return;
+            if (!canManageUsers()) return;
+            if (isMaster && !isMasterUser()) {
+                showAlert('Restricted', 'Master Admin ki photo sirf Master ID se hi badli ja sakti hai.', 'bg-red-700');
+                return;
+            }
             pendingRowPhotoTarget = { isMaster: Boolean(isMaster), userId: userId };
             const fileInput = document.getElementById('row-photo-file-input');
             fileInput.value = '';
@@ -1562,12 +1846,13 @@
         }
 
         async function handleRowPhotoFileSelected(event) {
-            if (!isMasterUser() || !pendingRowPhotoTarget) return;
+            if (!canManageUsers() || !pendingRowPhotoTarget) return;
             const file = event.target.files && event.target.files[0];
             if (!file) return;
             try {
                 const compressed = await compressImageFileToDataURL(file, 180, 0.75);
                 if (pendingRowPhotoTarget.isMaster) {
+                    if (!isMasterUser()) return;
                     const mp = getMasterProfile();
                     delete mp.photo;
                     mp.photo = compressed;
@@ -1585,7 +1870,7 @@
                 updateHeaderUserBadgeUI();
                 renderUsersTable();
                 const finalKb = (getDataUrlByteSize(compressed) / 1024).toFixed(1);
-                showAlert('Photo Updated', `Nayi profile photo (${finalKb} KB) update ho gayi hai aur purani photo data se remove kar di gayi hai.`, 'bg-teal-700');
+                showAlert('Photo Updated', `Nayi profile photo (${finalKb} KB) update ho gayi hai.`, 'bg-teal-700');
             } catch (err) {
                 pendingRowPhotoTarget = null;
                 event.target.value = '';
@@ -1597,8 +1882,9 @@
         }
 
         function removeRowUserPhoto(isMaster, userId = '') {
-            if (!isMasterUser()) return;
+            if (!canManageUsers()) return;
             if (isMaster) {
+                if (!isMasterUser()) return;
                 const mp = getMasterProfile();
                 mp.photo = '';
                 saveMasterProfile(mp);
@@ -1619,11 +1905,12 @@
 
         function setMasterPassword(newPw) {
             localStorage.setItem(MASTER_PW_STORAGE_KEY, newPw);
-            pushAllStateToCloud();
+            markLocalDataModified();
+            pushAllStateToCloud(true);
         }
 
         function getCurrentActorLabel() {
-            if (!currentSessionUser) return 'System';
+            if (!currentSessionUser) return 'Viewer';
             return `${currentSessionUser.name} (${currentSessionUser.loginId})`;
         }
 
@@ -1636,7 +1923,7 @@
         function loadUsersFromStorage() {
             try {
                 const raw = localStorage.getItem(USERS_STORAGE_KEY);
-                appUsers = raw ? JSON.parse(raw) : [];
+                appUsers = raw ? normalizeList(JSON.parse(raw)) : [];
             } catch (e) {
                 appUsers = [];
             }
@@ -1645,14 +1932,11 @@
         function saveUsersToStorage() {
             try {
                 localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(appUsers));
-                pushAllStateToCloud();
+                markLocalDataModified();
+                pushAllStateToCloud(true);
             } catch (e) {
                 showAlert('Storage Error', 'Unable to save users: ' + e.message, 'bg-red-700');
             }
-        }
-
-        function isMasterUser() {
-            return currentSessionUser && currentSessionUser.isMaster === true;
         }
 
         function populateLoginUserDropdown(preserveSelected = true) {
@@ -1678,16 +1962,17 @@
         }
 
         function resetStaffUserPassword(userId) {
-            if (!isMasterUser()) return;
+            if (!canManageUsers()) return;
             const idx = appUsers.findIndex(u => u.id === userId);
             if (idx < 0) return;
 
             const userName = appUsers[idx].fullName;
             const userLoginId = appUsers[idx].loginId;
+            const actorRole = isMasterUser() ? 'Master' : `Supervisor (${currentSessionUser.name})`;
 
             appUsers[idx].password = '1234';
             appUsers[idx].passwordModified = true;
-            appUsers[idx].passwordUpdatedAt = 'Reset by Master (' + formatNowTimestamp() + ')';
+            appUsers[idx].passwordUpdatedAt = `Reset by ${actorRole} (` + formatNowTimestamp() + ')';
             saveUsersToStorage();
             renderUsersTable();
             showAlert(
@@ -1709,6 +1994,68 @@
             }
         }
 
+        function openLoginModal() {
+            populateLoginUserDropdown(false);
+            document.getElementById('login-password').value = '';
+            document.getElementById('login-error-box').classList.add('hidden');
+            document.getElementById('login-gate').classList.remove('hidden');
+            setTimeout(() => document.getElementById('login-password').focus(), 50);
+        }
+
+        function handleUserBadgeClick() {
+            if (isViewerMode()) {
+                openLoginModal();
+            } else {
+                openChangePasswordModal();
+            }
+        }
+
+        function enterViewerMode() {
+            sessionStorage.removeItem(SESSION_AUTH_KEY);
+            currentSessionUser = null;
+            document.getElementById('login-gate').classList.add('hidden');
+            document.getElementById('app-protected-wrapper').classList.remove('hidden');
+
+            // Apply Full Hindi UI for Live Viewer Mode
+            document.getElementById('app-main-title').textContent = 'वार्ड एवं मरीज़ प्रबंधन प्रणाली';
+            document.getElementById('app-sub-title').textContent = 'लाइव बेड ट्रैकर • software created by Fareed Barkati(Manager)';
+            document.getElementById('nav-dashboard-label').textContent = 'डैशबोर्ड';
+            document.getElementById('app-mode-label').textContent = 'फुल स्क्रीन';
+            document.getElementById('kpi-total-label').textContent = 'कुल रिकॉर्ड';
+            document.getElementById('kpi-admitted-label').textContent = 'वर्तमान में भर्ती मरीज़';
+            document.getElementById('kpi-discharged-label').textContent = 'डिस्चार्ज हो चुके';
+            document.getElementById('kpi-available-label').textContent = 'उपलब्ध खाली बेड';
+            document.getElementById('dash-search-label').innerHTML = '<i class="fa-solid fa-magnifying-glass text-teal-600 mr-1"></i> मरीज़ खोजें (आईडी या नाम लिखें)';
+            document.getElementById('dash-search-input').placeholder = 'जैसे: 202701 या मरीज़ का नाम...';
+            document.getElementById('dash-h11-label').textContent = 'खोज परिणाम';
+            document.getElementById('bed-map-title').textContent = 'लाइव वार्ड एवं बेड स्थिति मानचित्र';
+            document.getElementById('bed-map-subtitle').textContent = 'भर्ती मरीज़ का विवरण देखने के लिए किसी भी लाल कार्ड पर क्लिक करें (केवल देखने के लिए)';
+            document.getElementById('legend-avail-text').textContent = 'उपलब्ध (खाली)';
+            document.getElementById('legend-occ-text').textContent = 'भरा हुआ (भर्ती)';
+
+            document.getElementById('tab-form').classList.add('hidden');
+            document.getElementById('tab-database').classList.add('hidden');
+            document.getElementById('tab-users').classList.add('hidden');
+            document.getElementById('btn-new-admission').classList.add('hidden');
+            document.getElementById('btn-export-csv').classList.add('hidden');
+            document.getElementById('btn-change-pw').classList.add('hidden');
+            document.getElementById('btn-logout').classList.add('hidden');
+            document.getElementById('btn-staff-login').classList.remove('hidden');
+
+            document.getElementById('viewer-mode-banner').classList.remove('hidden');
+            document.getElementById('btn-dash-load').classList.add('hidden');
+            document.getElementById('btn-dash-transfer').classList.add('hidden');
+            document.getElementById('btn-dash-discharge').classList.add('hidden');
+            document.getElementById('kpi-card-total').classList.add('hidden');
+            document.getElementById('kpi-card-discharged').classList.add('hidden');
+            document.getElementById('kpi-cards-grid').className = 'grid grid-cols-2 gap-4';
+
+            document.getElementById('logged-user-label').textContent = 'लाइव व्यूअर';
+            updateHeaderUserBadgeUI();
+            handleDashboardSearch();
+            switchTab('dashboard');
+        }
+
         async function handleAppLogin() {
             const selectedBeforeSync = document.getElementById('login-userid').value.trim();
             await pullAllStateFromCloud(true);
@@ -1723,7 +2070,6 @@
             const errBox = document.getElementById('login-error-box');
             const errText = document.getElementById('login-error-text');
 
-            // 1. Check Master Login ID & Password
             if (enteredId === MASTER_LOGIN_ID && enteredPw === getMasterPassword()) {
                 errBox.classList.add('hidden');
                 recordUserLoginMetrics(true);
@@ -1738,7 +2084,6 @@
                 return;
             }
 
-            // 2. Check Other Created Users
             const matchedUser = appUsers.find(u =>
                 String(u.loginId).toLowerCase() === enteredId.toLowerCase() &&
                 String(u.password) === enteredPw
@@ -1746,7 +2091,7 @@
 
             if (matchedUser) {
                 if (matchedUser.active === false) {
-                    errText.textContent = 'Yeh User ID abhi INACTIVE hai! Master Admin se contact karein.';
+                    errText.textContent = 'Yeh User ID abhi INACTIVE hai! Master Admin ya Supervisor se contact karein.';
                     errBox.classList.remove('hidden');
                     document.getElementById('login-password').value = '';
                     return;
@@ -1774,31 +2119,64 @@
             document.getElementById('login-gate').classList.add('hidden');
             document.getElementById('app-protected-wrapper').classList.remove('hidden');
 
+            // Restore Staff / Admin Labels
+            document.getElementById('app-main-title').textContent = 'Ward & Patient Management System';
+            document.getElementById('app-sub-title').textContent = 'Auto-ID • Live Bed Tracker • software created by Fareed Barkati(Manager)';
+            document.getElementById('nav-dashboard-label').textContent = 'Dashboard';
+            document.getElementById('app-mode-label').textContent = 'App Mode';
+            document.getElementById('kpi-total-label').textContent = 'Total Records';
+            document.getElementById('kpi-admitted-label').textContent = 'Currently Admitted';
+            document.getElementById('kpi-discharged-label').textContent = 'Discharged';
+            document.getElementById('kpi-available-label').textContent = 'Available Beds';
+            document.getElementById('dash-search-label').innerHTML = '<i class="fa-solid fa-magnifying-glass text-teal-600 mr-1"></i> Quick Patient Search (ID ya Name likhein — Dashboard H8)';
+            document.getElementById('dash-search-input').placeholder = 'Jaise: 202701 ya FAREED...';
+            document.getElementById('dash-h11-label').textContent = 'Matched Result (H11)';
+            document.getElementById('bed-map-title').textContent = 'Live Ward & Bed Status Map';
+            document.getElementById('bed-map-subtitle').textContent = 'Click an available green card to start a new admission • Click an occupied red card to view or load patient details';
+            document.getElementById('legend-avail-text').textContent = 'Available';
+            document.getElementById('legend-occ-text').textContent = 'Occupied';
+
+            document.getElementById('tab-form').classList.remove('hidden');
+            document.getElementById('tab-database').classList.remove('hidden');
+            document.getElementById('btn-new-admission').classList.remove('hidden');
+            document.getElementById('btn-export-csv').classList.remove('hidden');
+            document.getElementById('btn-change-pw').classList.remove('hidden');
+            document.getElementById('btn-logout').classList.remove('hidden');
+            document.getElementById('btn-staff-login').classList.add('hidden');
+
+            document.getElementById('viewer-mode-banner').classList.add('hidden');
+            document.getElementById('btn-dash-load').classList.remove('hidden');
+            document.getElementById('btn-dash-transfer').classList.remove('hidden');
+            document.getElementById('btn-dash-discharge').classList.remove('hidden');
+            document.getElementById('kpi-card-total').classList.remove('hidden');
+            document.getElementById('kpi-card-discharged').classList.remove('hidden');
+            document.getElementById('kpi-cards-grid').className = 'grid grid-cols-2 lg:grid-cols-4 gap-4';
+
             const userTab = document.getElementById('tab-users');
             const userLabel = document.getElementById('logged-user-label');
+            const roleBadge = document.getElementById('user-mgmt-role-badge');
 
-            if (isMasterUser()) {
+            if (canManageUsers()) {
                 userTab.classList.remove('hidden');
-                userLabel.textContent = `${currentSessionUser.loginId} (Master)`;
+                if (isMasterUser()) {
+                    userLabel.textContent = `${currentSessionUser.loginId} (Master)`;
+                    if (roleBadge) roleBadge.innerHTML = `<i class="fa-solid fa-crown mr-1"></i> Master: ${currentSessionUser.loginId}`;
+                } else {
+                    userLabel.textContent = `${currentSessionUser.name} (Supervisor)`;
+                    if (roleBadge) roleBadge.innerHTML = `<i class="fa-solid fa-user-shield mr-1"></i> Supervisor: ${currentSessionUser.name}`;
+                }
             } else {
                 userTab.classList.add('hidden');
                 userLabel.textContent = currentSessionUser ? `${currentSessionUser.name}` : 'Staff';
             }
 
             updateHeaderUserBadgeUI();
+            handleDashboardSearch();
             switchTab('dashboard');
         }
 
         function logoutApp() {
-            sessionStorage.removeItem(SESSION_AUTH_KEY);
-            currentSessionUser = null;
-            document.getElementById('tab-users').classList.add('hidden');
-            document.getElementById('app-protected-wrapper').classList.add('hidden');
-            document.getElementById('login-gate').classList.remove('hidden');
-            populateLoginUserDropdown(false);
-            document.getElementById('login-password').value = '';
-            document.getElementById('login-error-box').classList.add('hidden');
-            setTimeout(() => document.getElementById('login-password').focus(), 50);
+            enterViewerMode();
         }
 
         function checkInitialAuth() {
@@ -1816,7 +2194,12 @@
                     if (parsed && parsed.loginId) {
                         const freshUser = appUsers.find(u => u.loginId === parsed.loginId && u.active !== false);
                         if (freshUser) {
-                            currentSessionUser = parsed;
+                            currentSessionUser = {
+                                loginId: freshUser.loginId,
+                                name: freshUser.fullName,
+                                role: freshUser.role,
+                                isMaster: false
+                            };
                             unlockAppUI();
                             return;
                         }
@@ -1824,15 +2207,12 @@
                 }
             } catch (e) {}
 
-            setTimeout(() => {
-                const pwInput = document.getElementById('login-password');
-                if (pwInput) pwInput.focus();
-            }, 50);
+            enterViewerMode();
         }
 
-        // ---------- USER MANAGEMENT ACTIONS (MASTER ONLY) ----------
+        // ---------- USER MANAGEMENT ACTIONS (MASTER & SUPERVISOR) ----------
         function createNewStaffUser() {
-            if (!isMasterUser()) return;
+            if (!canManageUsers()) return;
 
             const fullName = document.getElementById('u-fullname').value.trim();
             const role = document.getElementById('u-role').value;
@@ -1875,11 +2255,11 @@
             document.getElementById('create-user-form').reset();
             clearCreateUserPhoto();
             renderUsersTable();
-            showAlert('User Created', `Naya user "${fullName}" (ID: ${loginId}) successfully create ho gaya hai (Status: Active).`, 'bg-teal-700');
+            showAlert('User Created', `Naya user "${fullName}" (ID: ${loginId}, Role: ${role}) successfully create ho gaya hai.`, 'bg-teal-700');
         }
 
         function toggleUserActiveStatus(userId) {
-            if (!isMasterUser()) return;
+            if (!canManageUsers()) return;
             const idx = appUsers.findIndex(u => u.id === userId);
             if (idx >= 0) {
                 appUsers[idx].active = !appUsers[idx].active;
@@ -1890,9 +2270,24 @@
         }
 
         function requestDeleteStaffUser(userId) {
-            if (!isMasterUser()) return;
+            if (!canManageUsers()) return;
             const target = appUsers.find(u => u.id === userId);
             if (!target) return;
+
+            if (isSupervisorUser() && !isMasterUser()) {
+                pendingDeleteAction = { type: 'DELETE_USER', userId: target.id };
+                const idx = appUsers.findIndex(u => u.id === target.id);
+                if (idx >= 0) {
+                    const removedUser = appUsers[idx];
+                    appUsers.splice(idx, 1);
+                    saveUsersToStorage();
+                    populateLoginUserDropdown(true);
+                    renderUsersTable();
+                    pendingDeleteAction = null;
+                    showAlert('User Deleted', `Supervisor dwara user "${removedUser.fullName}" (ID: ${removedUser.loginId}) ko delete kar diya gaya hai.`, 'bg-red-700');
+                }
+                return;
+            }
 
             pendingDeleteAction = { type: 'DELETE_USER', userId: target.id };
             document.getElementById('master-delete-info').innerHTML = `
@@ -1903,13 +2298,13 @@
             openMasterDeleteModal();
         }
 
-        // ---------- PROFILE & MODIFY PASSWORD (STAFF & MASTER) ----------
+        // ---------- PROFILE & MODIFY PASSWORD (STAFF, SUPERVISOR & MASTER) ----------
         function openChangePasswordModal() {
             if (!currentSessionUser) return;
             refreshProfileModalPhotoUI();
             document.getElementById('cp-user-info').innerHTML = `
                 <div>Logged-in User: <strong>${currentSessionUser.name}</strong> (Login ID: <strong>${currentSessionUser.loginId}</strong>)</div>
-                <div class="text-[11px] text-teal-700 mt-0.5">${isMasterUser() ? 'Yeh aapka Master Password bhi update karega.' : 'Password modify karne ke baad naya password Master Panel mein bhi visible rahega.'}</div>
+                <div class="text-[11px] text-teal-700 mt-0.5">${isMasterUser() ? 'Yeh aapka Master Password bhi update karega.' : 'Password modify karne ke baad naya password User Management Panel mein bhi visible rahega.'}</div>
             `;
             document.getElementById('cp-old-pw').value = '';
             document.getElementById('cp-new-pw').value = '';
@@ -1959,7 +2354,6 @@
                 return;
             }
 
-            // Staff user modifying own password
             loadUsersFromStorage();
             const idx = appUsers.findIndex(u => u.loginId === currentSessionUser.loginId);
             if (idx < 0) {
@@ -1979,6 +2373,7 @@
             appUsers[idx].passwordUpdatedAt = formatNowTimestamp();
             saveUsersToStorage();
             closeChangePasswordModal();
+            if (canManageUsers()) renderUsersTable();
             showAlert('Password Modified', 'Aapka password successfully update ho gaya hai! Agli baar naye password se login karein.', 'bg-teal-700');
         }
 
@@ -2000,18 +2395,21 @@
                             ${masterAvatarHtml}
                             <div>
                                 <div class="font-extrabold text-slate-900">Mohd Fareed <span class="text-[11px] font-bold text-amber-700">(Master)</span></div>
+                                ${isMasterUser() ? `
                                 <div class="flex items-center gap-1.5 mt-0.5">
                                     <button type="button" onclick="triggerRowPhotoUpload(true)" class="text-[10px] font-bold text-teal-700 hover:underline">
                                         <i class="fa-solid fa-camera mr-0.5"></i> ${mp.photo ? 'Change Photo' : 'Upload Photo'}
                                     </button>
                                     ${mp.photo ? `<button type="button" onclick="removeRowUserPhoto(true)" class="text-[10px] font-bold text-red-600 hover:underline">• Remove</button>` : ''}
-                                </div>
+                                </div>` : `<div class="text-[10px] text-slate-500">System Owner</div>`}
                             </div>
                         </div>
                     </td>
                     <td class="py-3 px-4 text-xs font-semibold text-slate-700">Master Admin</td>
                     <td class="py-3 px-4 font-extrabold text-teal-800">${MASTER_LOGIN_ID}</td>
-                    <td class="py-3 px-4 font-mono text-xs font-bold text-amber-900">${getMasterPassword()} <span class="text-[10px] font-sans font-semibold text-amber-700">(Master Key)</span></td>
+                    <td class="py-3 px-4 font-mono text-xs font-bold text-amber-900">
+                        ${isMasterUser() ? `${getMasterPassword()} <span class="text-[10px] font-sans font-semibold text-amber-700">(Master Key)</span>` : '<span class="text-slate-400 font-sans">Protected</span>'}
+                    </td>
                     <td class="py-3 px-4 text-xs font-semibold text-slate-700 whitespace-nowrap">
                         ${mp.lastLogin ? `<i class="fa-regular fa-clock text-teal-700 mr-1"></i>${mp.lastLogin}` : '<span class="text-slate-400">Never</span>'}
                     </td>
@@ -2024,9 +2422,10 @@
                         <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Active (Permanent)</span>
                     </td>
                     <td class="py-3 px-4 text-right text-xs font-semibold text-slate-500">
+                        ${isMasterUser() ? `
                         <button onclick="openChangePasswordModal()" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs transition">
                             <i class="fa-solid fa-key mr-1"></i> Change
-                        </button>
+                        </button>` : '<span class="text-[11px] text-slate-400">Protected</span>'}
                     </td>
                 </tr>
             `;
@@ -2098,7 +2497,7 @@
                                 <i class="fa-solid ${u.active ? 'fa-user-slash' : 'fa-user-check'} mr-1"></i>
                                 ${u.active ? 'Set Inactive' : 'Set Active'}
                             </button>
-                            <button onclick="requestDeleteStaffUser('${u.id}')" title="Delete User (Master Password Required)"
+                            <button onclick="requestDeleteStaffUser('${u.id}')" title="Delete User"
                                 class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-700 text-red-700 hover:text-white border border-red-200 text-xs font-bold transition">
                                 <i class="fa-solid fa-trash-can mr-1"></i> Delete
                             </button>
@@ -2112,31 +2511,37 @@
 
         // ==================== INITIALIZATION & AUTO LIVE SYNC ====================
         window.onload = async function () {
-            checkInitialAuth();
             loadFromStorage();
+            loadUsersFromStorage();
             populateWardSelect('f-ward');
             populateWardSelect('tr-ward');
             clearAdmissionForm();
+            checkInitialAuth();
             refreshAllViews();
+
             await pullAllStateFromCloud(false);
 
             setInterval(() => {
-                if (currentSessionUser) {
+                if (!isSyncBusy) {
                     pullAllStateFromCloud(true);
                 }
-            }, 4000);
+            }, 6000);
         };
 
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') {
                 closeOccupiedModal();
                 closeFoundModal();
+                closeViewerBedModal();
                 closeTransferModal();
                 closeDischargeModal();
                 closeMasterDeleteModal();
                 closeChangePasswordModal();
                 closeMovementHistoryModal();
                 closeAlertModal();
+                if (!document.getElementById('login-gate').classList.contains('hidden')) {
+                    enterViewerMode();
+                }
             }
         });
 
@@ -2144,20 +2549,20 @@
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (raw) {
-                    patients = JSON.parse(raw);
+                    patients = normalizeList(JSON.parse(raw));
                 } else {
-                    patients = JSON.parse(JSON.stringify(SAMPLE_PATIENTS));
-                    saveToStorage();
+                    patients = [];
                 }
             } catch (err) {
-                patients = JSON.parse(JSON.stringify(SAMPLE_PATIENTS));
+                patients = [];
             }
         }
 
         function saveToStorage() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(patients));
-                pushAllStateToCloud();
+                markLocalDataModified();
+                pushAllStateToCloud(true);
             } catch (err) {
                 showAlert('Storage Error', 'Unable to save data to local storage: ' + err.message, 'bg-red-700');
             }
@@ -2192,8 +2597,13 @@
 
         // ==================== TAB & APP MODE NAVIGATION ====================
         function switchTab(tabName) {
-            if (tabName === 'users' && !isMasterUser()) {
-                showAlert('Access Denied', 'User Management sirf Master ID (Fareed1) se login karne par hi open hota hai.', 'bg-red-700');
+            if (isViewerMode() && tabName !== 'dashboard') {
+                openLoginModal();
+                return;
+            }
+
+            if (tabName === 'users' && !canManageUsers()) {
+                showAlert('Access Denied', 'User Management sirf Master Admin ya Supervisor login par hi open hota hai.', 'bg-red-700');
                 return;
             }
 
@@ -2239,10 +2649,10 @@
             if (!wardVal || !locType || !normBed) return null;
 
             const clash = patients.find(p =>
-                String(p.status).toLowerCase() === 'admitted' &&
+                String(p.status).trim().toLowerCase() === 'admitted' &&
                 String(p.id) !== String(excludePID) &&
-                String(p.ward).toLowerCase() === String(wardVal).toLowerCase() &&
-                String(p.locType).toLowerCase() === String(locType).toLowerCase() &&
+                String(p.ward).trim().toLowerCase() === String(wardVal).trim().toLowerCase() &&
+                String(p.locType).trim().toLowerCase() === String(locType).trim().toLowerCase() &&
                 formatBedNo(p.bedNo) === normBed
             );
 
@@ -2310,6 +2720,10 @@
 
         // ==================== ADMISSION FORM ACTIONS ====================
         function openNewAdmissionForm(preWard = '', preLocType = '', preBedNo = '') {
+            if (isViewerMode()) {
+                openLoginModal();
+                return;
+            }
             clearAdmissionForm();
             if (preWard) {
                 populateWardSelect('f-ward', preWard);
@@ -2323,11 +2737,12 @@
         function renderFormMovementHistory(historyArr) {
             const box = document.getElementById('form-movement-history-list');
             if (!box) return;
-            if (!Array.isArray(historyArr) || historyArr.length === 0) {
+            const list = normalizeList(historyArr);
+            if (list.length === 0) {
                 box.innerHTML = '<p class="text-slate-400 italic">New admission — movement history will appear after saving.</p>';
                 return;
             }
-            box.innerHTML = historyArr.slice().reverse().map(h => {
+            box.innerHTML = list.slice().reverse().map(h => {
                 const badgeColor = h.action === 'Discharged'
                     ? 'bg-amber-100 text-amber-800'
                     : h.action === 'Transferred'
@@ -2358,6 +2773,10 @@
         }
 
         function saveOrUpdatePatient() {
+            if (isViewerMode()) {
+                openLoginModal();
+                return;
+            }
             let pID = document.getElementById('f-pid').value.trim();
             if (!pID) {
                 pID = String(getNextPatientID());
@@ -2401,7 +2820,7 @@
             let historyList = [];
             if (existingIndex >= 0) {
                 const prev = patients[existingIndex];
-                historyList = Array.isArray(prev.movementHistory) ? [...prev.movementHistory] : [];
+                historyList = normalizeList(prev.movementHistory);
 
                 const prevLoc = `${prev.ward} • ${prev.locType} #${formatBedNo(prev.bedNo)}`;
                 const newLoc = `${wardVal} • ${locType} #${bedNo}`;
@@ -2479,40 +2898,53 @@
             const q = String(query || '').trim();
             if (!q) return null;
 
-            let found = patients.find(p => String(p.id).toLowerCase() === q.toLowerCase());
+            const pool = isViewerMode()
+                ? patients.filter(p => String(p.status).trim().toLowerCase() === 'admitted')
+                : patients;
+
+            let found = pool.find(p => String(p.id).toLowerCase() === q.toLowerCase());
             if (found) return found;
 
-            found = patients.find(p => String(p.name).toLowerCase().includes(q.toLowerCase()));
+            found = pool.find(p => String(p.name).toLowerCase().includes(q.toLowerCase()));
             return found || null;
         }
 
         function handleDashboardSearch() {
             const q = document.getElementById('dash-search-input').value.trim();
             const h11Box = document.getElementById('dash-h11-box');
+            const viewer = isViewerMode();
 
             if (!q) {
-                h11Box.textContent = 'No active search';
+                h11Box.textContent = viewer ? 'कोई सक्रिय खोज नहीं' : 'No active search';
                 h11Box.className = 'mt-1 text-sm font-bold text-slate-500 truncate';
                 return;
             }
 
             const found = findPatientRecord(q);
             if (found) {
-                h11Box.textContent = `ID: ${found.id} — ${found.name} (${found.status})`;
+                if (viewer) {
+                    const wardHindi = translateWardForView(found.ward);
+                    const locHindi = translateLocTypeForView(found.locType);
+                    h11Box.textContent = `${toHindiTextForView(found.name)} — ${wardHindi} • ${locHindi} #${formatBedNo(found.bedNo)}`;
+                } else {
+                    h11Box.textContent = `ID: ${found.id} — ${found.name} (${found.status})`;
+                }
                 h11Box.className = 'mt-1 text-sm font-extrabold text-teal-700 truncate';
             } else {
-                h11Box.textContent = 'No Patient Found';
+                h11Box.textContent = viewer ? 'कोई भर्ती मरीज़ नहीं मिला' : 'No Patient Found';
                 h11Box.className = 'mt-1 text-sm font-bold text-red-600 truncate';
             }
         }
 
         function triggerLoadFromDashboard() {
+            if (isViewerMode()) return;
             const q = document.getElementById('dash-search-input').value.trim();
             requestLoadPatientWithPreview(q, 'Dashboard Search (H8 / H11)');
         }
 
         // ---------- QUICK TRANSFER FROM DASHBOARD ----------
         function triggerTransferFromDashboard() {
+            if (isViewerMode()) return;
             const q = document.getElementById('dash-search-input').value.trim();
             if (!q) {
                 showAlert('Search Required', 'Pehle search box mein Patient ID ya Name likhein.', 'bg-amber-600');
@@ -2577,7 +3009,7 @@
         }
 
         function executeQuickTransfer() {
-            if (!activeTransferPatient) return;
+            if (!activeTransferPatient || isViewerMode()) return;
             const newWard = document.getElementById('tr-ward').value;
             const newLoc = document.getElementById('tr-loctype').value;
             const newBed = formatBedNo(document.getElementById('tr-bedno').value);
@@ -2602,9 +3034,7 @@
                 const newLocStr = `${newWard} • ${newLoc} #${newBed}`;
                 const note = `[Transferred: ${oldLocStr} -> ${newLocStr} by ${actorName}${reason ? ' | ' + reason : ''}]`;
 
-                if (!Array.isArray(patients[idx].movementHistory)) {
-                    patients[idx].movementHistory = [];
-                }
+                patients[idx].movementHistory = normalizeList(patients[idx].movementHistory);
                 patients[idx].movementHistory.push({
                     action: 'Transferred',
                     details: `${oldLocStr} -> ${newLocStr}${reason ? ' (' + reason + ')' : ''}`,
@@ -2639,6 +3069,7 @@
 
         // ---------- QUICK DISCHARGE FROM DASHBOARD ----------
         function triggerDischargeFromDashboard() {
+            if (isViewerMode()) return;
             const q = document.getElementById('dash-search-input').value.trim();
             if (!q) {
                 showAlert('Search Required', 'Pehle search box mein Patient ID ya Name likhein.', 'bg-amber-600');
@@ -2676,7 +3107,7 @@
         }
 
         function executeQuickDischarge() {
-            if (!activeDischargePatient) return;
+            if (!activeDischargePatient || isViewerMode()) return;
             const dcDate = document.getElementById('dc-date').value;
             const dcRemarks = document.getElementById('dc-remarks').value.trim();
 
@@ -2691,9 +3122,7 @@
                 const nowStr = formatNowTimestamp();
                 const locStr = `${patients[idx].ward} • ${patients[idx].locType} #${formatBedNo(patients[idx].bedNo)}`;
 
-                if (!Array.isArray(patients[idx].movementHistory)) {
-                    patients[idx].movementHistory = [];
-                }
+                patients[idx].movementHistory = normalizeList(patients[idx].movementHistory);
                 patients[idx].movementHistory.push({
                     action: 'Discharged',
                     details: `Discharged from ${locStr}${dcRemarks ? ' (' + dcRemarks + ')' : ''}`,
@@ -2725,6 +3154,42 @@
             activeDischargePatient = null;
         }
 
+        // ---------- VIEWER READ-ONLY BED CARD MODAL (FULL HINDI) ----------
+        function openViewerBedModal(patientId) {
+            const found = patients.find(p => String(p.id) === String(patientId));
+            if (!found) return;
+
+            const wardHindi = translateWardForView(found.ward);
+            const locHindi = translateLocTypeForView(found.locType);
+            const genderHindi = found.gender ? translateGenderForView(found.gender) : '';
+            const statusHindi = String(found.status).trim().toLowerCase() === 'admitted' ? 'भर्ती (Admitted)' : 'डिस्चार्ज (Discharged)';
+
+            const body = document.getElementById('viewer-bed-modal-body');
+            body.innerHTML = `
+                <div class="border border-slate-200 rounded-xl p-3.5 space-y-2 text-sm bg-slate-50">
+                    <div class="flex justify-between"><span class="text-slate-500">मरीज़ आईडी:</span><span class="font-extrabold text-teal-800">${found.id}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">मरीज़ का नाम:</span><span class="font-extrabold text-slate-900">${toHindiTextForView(found.name)}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">आयु / लिंग:</span><span class="font-semibold">${found.age ? toHindiTextForView(found.age) : '-'} ${genderHindi ? '/ ' + genderHindi : ''}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">वार्ड:</span><span class="font-bold text-teal-900">${wardHindi}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">कमरा / बेड:</span><span class="font-semibold">${locHindi} #${formatBedNo(found.bedNo)}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">बीमारी / डॉक्टर:</span><span class="font-semibold">${found.diagnosis ? toHindiTextForView(found.diagnosis) : '-'}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">स्थिति:</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-100 text-teal-800">${statusHindi}</span>
+                    </div>
+                </div>
+            `;
+
+            const modal = document.getElementById('modal-viewer-bed');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeViewerBedModal() {
+            const modal = document.getElementById('modal-viewer-bed');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
         // ---------- EXISTING LOAD PREVIEW ----------
         function lookupByFormID() {
             const q = document.getElementById('f-pid').value.trim();
@@ -2732,6 +3197,11 @@
         }
 
         function requestLoadPatientWithPreview(searchKey, searchSource) {
+            if (isViewerMode()) {
+                const found = findPatientRecord(searchKey);
+                if (found) openViewerBedModal(found.id);
+                return;
+            }
             const key = String(searchKey || '').trim();
             if (!key) {
                 showAlert('Not Found', 'No search query or Patient ID provided. Please enter an ID or Name first.', 'bg-amber-600');
@@ -2749,6 +3219,7 @@
             }
 
             pendingLoadPatient = found;
+            const histList = normalizeList(found.movementHistory);
             const body = document.getElementById('found-modal-body');
             body.innerHTML = `
                 <div class="text-xs bg-teal-50 text-teal-800 px-3 py-2 rounded-lg border border-teal-200 font-semibold">
@@ -2767,8 +3238,8 @@
                         <i class="fa-solid fa-clock-rotate-left text-teal-700 mr-1"></i> Patient Movement History
                     </div>
                     <div class="max-h-28 overflow-y-auto space-y-1 text-xs">
-                        ${(Array.isArray(found.movementHistory) && found.movementHistory.length > 0)
-                            ? found.movementHistory.slice().reverse().map(h => `
+                        ${(histList.length > 0)
+                            ? histList.slice().reverse().map(h => `
                                 <div class="bg-white p-2 rounded-lg border border-slate-200">
                                     <div class="font-bold text-slate-800">${h.action}: <span class="font-normal">${h.details}</span></div>
                                     <div class="text-[11px] text-teal-800 font-semibold">By: ${h.byUser || 'System'} <span class="text-slate-400 font-normal">(${h.timestamp || ''})</span></div>
@@ -2825,8 +3296,8 @@
 
         function refreshDashboard() {
             const total = patients.length;
-            const admitted = patients.filter(p => p.status === 'Admitted').length;
-            const discharged = patients.filter(p => p.status === 'Discharged').length;
+            const admitted = patients.filter(p => String(p.status).trim().toLowerCase() === 'admitted').length;
+            const discharged = patients.filter(p => String(p.status).trim().toLowerCase() === 'discharged').length;
             const totalBeds = BED_MASTER.length;
             const available = Math.max(0, totalBeds - admitted);
 
@@ -2835,11 +3306,15 @@
             document.getElementById('kpi-discharged').textContent = discharged;
             document.getElementById('kpi-available').textContent = available;
 
+            const viewer = isViewerMode();
             const pillsContainer = document.getElementById('ward-filter-pills');
             const wardNames = ['ALL', ...getUniqueWards()];
             pillsContainer.innerHTML = wardNames.map(w => {
                 const active = selectedWardFilter === w;
-                return `<button onclick="setWardFilter('${w}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${active ? 'bg-teal-700 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${w === 'ALL' ? 'All Wards' : w}</button>`;
+                const label = w === 'ALL'
+                    ? (viewer ? 'सभी वार्ड' : 'All Wards')
+                    : translateWardForView(w);
+                return `<button onclick="setWardFilter('${w}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${active ? 'bg-teal-700 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${label}</button>`;
             }).join('');
 
             const grid = document.getElementById('bed-grid-container');
@@ -2850,41 +3325,67 @@
 
                 const bed = item.bedNo;
                 const occ = getBedOccupiedInfo(item.ward, item.locType, bed);
+                const wardLabel = translateWardForView(item.ward);
+                const locLabel = translateLocTypeForView(item.locType);
+
                 if (occ) {
+                    const clickHandler = viewer
+                        ? `openViewerBedModal('${occ.id}')`
+                        : `requestLoadPatientWithPreview('${occ.id}', 'Dashboard Bed Card')`;
+                    const occBadgeText = viewer ? 'भर्ती (भरा हुआ)' : 'OCCUPIED';
+                    const idPrefix = viewer ? 'आईडी:' : 'ID:';
                     cardsHTML += `
-                        <div onclick="requestLoadPatientWithPreview('${occ.id}', 'Dashboard Bed Card')"
+                        <div onclick="${clickHandler}"
                             class="cursor-pointer rounded-xl p-3 bg-red-600 hover:bg-red-700 text-white shadow-sm border border-red-400 transition transform hover:-translate-y-0.5 flex flex-col justify-between">
                             <div class="flex items-center justify-between text-[11px] font-bold text-red-100">
-                                <span class="truncate">${item.ward}</span>
+                                <span class="truncate">${wardLabel}</span>
                                 <span class="bg-red-900/80 px-1.5 py-0.5 rounded">#${bed}</span>
                             </div>
                             <div class="my-2">
-                                <div class="text-xs font-extrabold truncate">${occ.name}</div>
-                                <div class="text-[11px] text-yellow-200 font-semibold">ID: ${occ.id}</div>
-                                <div class="text-[10px] text-red-100 truncate">${item.locType}</div>
+                                <div class="text-xs font-extrabold truncate">${toHindiTextForView(occ.name)}</div>
+                                <div class="text-[11px] text-yellow-200 font-semibold">${idPrefix} ${occ.id}</div>
+                                <div class="text-[10px] text-red-100 truncate">${locLabel}</div>
                             </div>
                             <div class="text-[10px] font-extrabold uppercase tracking-wider bg-red-800/90 text-center py-1 rounded-lg">
-                                OCCUPIED
+                                ${occBadgeText}
                             </div>
                         </div>
                     `;
                 } else {
-                    cardsHTML += `
-                        <div onclick="openNewAdmissionForm('${item.ward}', '${item.locType}', '${bed}')"
-                            class="cursor-pointer rounded-xl p-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 transition transform hover:-translate-y-0.5 flex flex-col justify-between">
-                            <div class="flex items-center justify-between text-[11px] font-bold text-emerald-700">
-                                <span class="truncate">${item.ward}</span>
-                                <span class="bg-emerald-200/80 px-1.5 py-0.5 rounded">#${bed}</span>
+                    if (viewer) {
+                        cardsHTML += `
+                            <div class="rounded-xl p-3 bg-emerald-50 text-emerald-900 border border-emerald-200 flex flex-col justify-between">
+                                <div class="flex items-center justify-between text-[11px] font-bold text-emerald-700">
+                                    <span class="truncate">${wardLabel}</span>
+                                    <span class="bg-emerald-200/80 px-1.5 py-0.5 rounded">#${bed}</span>
+                                </div>
+                                <div class="my-2">
+                                    <div class="text-xs font-bold text-emerald-800">${locLabel}</div>
+                                    <div class="text-[11px] text-emerald-600">खाली बेड</div>
+                                </div>
+                                <div class="text-[10px] font-extrabold uppercase tracking-wider bg-emerald-600 text-white text-center py-1 rounded-lg">
+                                    उपलब्ध
+                                </div>
                             </div>
-                            <div class="my-2">
-                                <div class="text-xs font-bold text-emerald-800">${item.locType}</div>
-                                <div class="text-[11px] text-emerald-600">Click to Admit</div>
+                        `;
+                    } else {
+                        cardsHTML += `
+                            <div onclick="openNewAdmissionForm('${item.ward}', '${item.locType}', '${bed}')"
+                                class="cursor-pointer rounded-xl p-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 transition transform hover:-translate-y-0.5 flex flex-col justify-between">
+                                <div class="flex items-center justify-between text-[11px] font-bold text-emerald-700">
+                                    <span class="truncate">${item.ward}</span>
+                                    <span class="bg-emerald-200/80 px-1.5 py-0.5 rounded">#${bed}</span>
+                                </div>
+                                <div class="my-2">
+                                    <div class="text-xs font-bold text-emerald-800">${item.locType}</div>
+                                    <div class="text-[11px] text-emerald-600">Click to Admit</div>
+                                </div>
+                                <div class="text-[10px] font-extrabold uppercase tracking-wider bg-emerald-600 text-white text-center py-1 rounded-lg">
+                                    AVAILABLE
+                                </div>
                             </div>
-                            <div class="text-[10px] font-extrabold uppercase tracking-wider bg-emerald-600 text-white text-center py-1 rounded-lg">
-                                AVAILABLE
-                            </div>
-                        </div>
-                    `;
+                        `;
+                    }
                 }
             });
 
@@ -2941,7 +3442,7 @@
                     </td>
                     <td class="py-3 px-4 text-xs">
                         ${(() => {
-                            const hist = Array.isArray(p.movementHistory) ? p.movementHistory : [];
+                            const hist = normalizeList(p.movementHistory);
                             const latest = hist.length > 0 ? hist[hist.length - 1] : null;
                             if (!latest) return '<span class="text-slate-400">-</span>';
                             return `
@@ -2968,8 +3469,9 @@
             `).join('');
         }
 
-        // ==================== CSV EXPORT & SAMPLE RESET ====================
+        // ==================== CSV EXPORT & MANUAL DELETE ====================
         function exportToCSV() {
+            if (isViewerMode()) return;
             const headers = ['Patient ID', 'Patient Name', 'Age', 'Gender', 'Contact', 'Diagnosis', 'Ward', 'Location Type', 'Bed No', 'Admission Date', 'Status', 'Discharge Date', 'Remarks'];
             const rows = patients.map(p => [
                 p.id, p.name, p.age, p.gender, p.phone, p.diagnosis, p.ward, p.locType, formatBedNo(p.bedNo), p.admitDate, p.status, p.dischDate, p.remarks
@@ -2985,10 +3487,10 @@
             document.body.removeChild(link);
         }
 
-        // Master delete word uses getMasterPassword()
         let pendingDeleteAction = null;
 
         function requestDeleteSinglePatient(patientId) {
+            if (isViewerMode()) return;
             const target = patients.find(p => String(p.id) === String(patientId));
             if (!target) {
                 showAlert('Not Found', 'Patient record nahi mila.', 'bg-red-700');
@@ -2999,14 +3501,6 @@
                 <div>Aap niche diye gaye patient record ko permanently <strong>DELETE</strong> karne ja rahe hain:</div>
                 <div class="mt-1.5 font-extrabold text-red-950">ID: ${target.id} — ${target.name}</div>
                 <div class="text-[11px] text-red-800">${target.ward} • ${target.locType} #${formatBedNo(target.bedNo)} (${target.status})</div>
-            `;
-            openMasterDeleteModal();
-        }
-
-        function confirmResetDatabase() {
-            pendingDeleteAction = { type: 'RESET_ALL' };
-            document.getElementById('master-delete-info').innerHTML = `
-                <div><strong>Warning:</strong> Aap poora Patient Database <strong>DELETE / RESET</strong> karke default sample records (202701, 202702) restore karne ja rahe hain.</div>
             `;
             openMasterDeleteModal();
         }
@@ -3074,22 +3568,11 @@
                 } else {
                     closeMasterDeleteModal();
                 }
-            } else if (pendingDeleteAction.type === 'RESET_ALL') {
-                closeMasterDeleteModal();
-                executeResetDatabase();
-                showAlert('Database Reset', 'Master Word verified. Database reset karke sample records restore kar diye gaye hain.', 'bg-red-700');
             }
         }
 
-        function executeResetDatabase() {
-            patients = JSON.parse(JSON.stringify(SAMPLE_PATIENTS));
-            saveToStorage();
-            clearAdmissionForm();
-            refreshAllViews();
-            closeAlertModal();
-        }
-
         function openMovementHistoryModal(patientId) {
+            if (isViewerMode()) return;
             const p = patients.find(item => String(item.id) === String(patientId));
             if (!p) return;
 
@@ -3098,7 +3581,7 @@
                 <div class="flex justify-between"><span class="text-slate-500">Current Location:</span><span class="font-bold text-slate-800">${p.ward} • ${p.locType} #${formatBedNo(p.bedNo)} (${p.status})</span></div>
             `;
 
-            const hist = Array.isArray(p.movementHistory) ? p.movementHistory : [];
+            const hist = normalizeList(p.movementHistory);
             const listEl = document.getElementById('mh-timeline-list');
             if (hist.length === 0) {
                 listEl.innerHTML = '<p class="text-xs text-slate-400 italic text-center py-4">No movement history found.</p>';

@@ -3524,11 +3524,14 @@
             pendingDeleteAction = null;
         }
 
+        // ==================== MANUAL ADMIN DELETE PASSWORD ====================
+        const MANUAL_ADMIN_DELETE_PASSWORD = '9999'; // <--- Yahan apna password likhein
+
         function verifyAndExecuteDelete() {
             const entered = document.getElementById('master-pw-input').value.trim();
             const errEl = document.getElementById('master-pw-error');
 
-            if (entered !== getMasterPassword()) {
+            if (entered !== MANUAL_ADMIN_DELETE_PASSWORD) {
                 errEl.classList.remove('hidden');
                 document.getElementById('master-pw-input').select();
                 return;
